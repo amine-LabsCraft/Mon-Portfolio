@@ -84,7 +84,9 @@
         "azure sql": "azure-sql", "logic apps": AZURE, "auto loader": "databricks", "delta live tables": "databricks",
         "sql server": "microsoft-sql-server", "sql server 2022": "microsoft-sql-server", "sql server express": "microsoft-sql-server",
         "ssis": "microsoft-sql-server", "t-sql": "microsoft-sql-server", "visual studio": "visual-studio",
-        "excel": "microsoft-excel", "ado.net": "microsoft"
+        "excel": "microsoft-excel", "ado.net": "microsoft",
+        "jenkins": "jenkins", "aws s3": "aws", "s3": "aws", "ecr": "aws", "amazon ecr": "aws", "emr serverless": "aws",
+        "iam": "aws", "mwaa": "aws", "sqlalchemy": "python", "ruff": "python"
     };
 
     function techLogo(name) {

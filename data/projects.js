@@ -6,6 +6,61 @@
  */
 window.PORTFOLIO_PROJECTS = [
     {
+        id: "aws-jenkins-pipeline",
+        group: "data",
+        featured: true,
+        title: "SunOps · AWS Jenkins Pipeline",
+        source: "github",
+        repo: "AWS-Jenkins-Pipeline",
+        categories: ["data", "cloud"],
+        isNew: true,
+        updated: "2026-11-16",
+        kind: { fr: "DataOps : CI/CD Jenkins et Data Canary sur AWS", en: "DataOps: Jenkins CI/CD and a Data Canary on AWS" },
+        tagline: {
+            fr: "Un pipeline Medallion complet pour une centrale solaire (Spark, dbt, Airflow, Grafana) : avant chaque mise en production, Jenkins rejoue l'ancienne et la nouvelle version sur les mêmes données et bloque si les chiffres ont bougé sans raison.",
+            en: "A complete Medallion pipeline for a solar plant (Spark, dbt, Airflow, Grafana): before every release, Jenkins replays the old and new versions on the same data and blocks if the numbers moved for no reason."
+        },
+        problem: {
+            fr: "Dans une centrale solaire du désert, la poussière fait perdre de l'énergie et des dirhams : il faut savoir chaque jour quels panneaux nettoyer, sans confondre saleté et panne. Et quand le code du pipeline change, les tests unitaires ne voient pas un chiffre gonflé de 1 % : il fallait tester les données elles-mêmes avant de déployer.",
+            en: "In a desert solar plant, dust costs energy and money: every day the team needs to know which panels to clean, without mistaking dirt for a fault. And when pipeline code changes, unit tests do not catch a figure inflated by 1%: the data itself had to be tested before deploying."
+        },
+        built: {
+            fr: [
+                "Simulateur Python de télémétrie pour une centrale fictive à Ouarzazate : 24 rangées, une mesure toutes les 15 minutes, Chergui, tempêtes de sable, robot en panne, rangée défaillante et ~1 % de données sales.",
+                "Job Spark Bronze → Silver dont les règles de validation sont générées depuis un contrat de données YAML : quarantaine avec motif, dédoublonnage, Parquet typé, chargement idempotent dans PostgreSQL.",
+                "Couche Gold en dbt : Performance Ratio, perte due à la poussière en MAD et recommandation quotidienne (CLEAN_NOW, SCHEDULE, INSPECT, OK), avec 23 tests de données dont 2 règles métier.",
+                "Data Canary : main et la branche tournent sur un échantillon doré (seed 42), 6 contrôles comparent les tables Gold, score sur 100, verdict PROMOTE ou BLOCK et rapport HTML.",
+                "Jenkinsfile : image Docker unique, ruff, 40 tests pytest et compatibilité du contrat en parallèle, Data Canary, terraform plan archivé, validation manuelle puis déploiement AWS.",
+                "Infrastructure Terraform sur AWS (eu-west-3) : lac S3 versionné et chiffré, S3 d'artefacts, ECR, EMR Serverless pour Spark et IAM au moindre privilège.",
+                "DAG Airflow quotidien qui lance chaque étape dans l'image validée, dashboard Grafana provisionné et Jenkins configuré par Configuration as Code, le tout lançable avec docker compose."
+            ],
+            en: [
+                "Python telemetry simulator for a fictional plant in Ouarzazate: 24 arrays, one reading every 15 minutes, Chergui wind, sandstorms, a broken cleaning robot, a faulty array and ~1% dirty data.",
+                "Spark Bronze → Silver job whose validation rules are generated from a YAML data contract: quarantine with a reason, deduplication, typed Parquet, idempotent load into PostgreSQL.",
+                "Gold layer in dbt: Performance Ratio, dust loss in MAD and a daily recommendation (CLEAN_NOW, SCHEDULE, INSPECT, OK), with 23 data tests including 2 business rules.",
+                "Data Canary: main and the branch run on a golden sample (seed 42), 6 checks compare the Gold tables, score out of 100, PROMOTE or BLOCK verdict and an HTML report.",
+                "Jenkinsfile: a single Docker image, ruff, 40 pytest tests and contract compatibility in parallel, Data Canary, archived terraform plan, manual approval then AWS deployment.",
+                "Terraform infrastructure on AWS (eu-west-3): versioned, encrypted S3 lake, S3 artifacts bucket, ECR, EMR Serverless for Spark and least-privilege IAM.",
+                "Daily Airflow DAG running each step in the approved image, provisioned Grafana dashboard and Jenkins set up with Configuration as Code, all runnable with docker compose."
+            ]
+        },
+        metrics: [
+            { value: "4/4", label: { fr: "scénarios du canary bien jugés", en: "canary scenarios judged correctly" } },
+            { value: "30/30", label: { fr: "dbt build (6 modèles, 23 tests)", en: "dbt build (6 models, 23 tests)" } },
+            { value: "1,06 %", label: { fr: "lignes en quarantaine", en: "rows quarantined" } },
+            { value: "1 707", label: { fr: "MAD de pertes chiffrées par jour", en: "MAD of daily losses quantified" } }
+        ],
+        stack: ["Jenkins", "AWS", "Terraform", "Spark", "dbt", "Airflow", "PostgreSQL", "Grafana", "Docker", "Python", "pytest", "GitHub Actions"],
+        images: [
+            { file: "01-architecture.webp", caption: { fr: "Architecture Medallion : du capteur au tableau de bord, sous Airflow et Jenkins", en: "Medallion architecture: from sensor to dashboard, under Airflow and Jenkins" } },
+            { file: "02-jenkins-data-canary.webp", caption: { fr: "Le Jenkinsfile : on teste le code, puis on teste les données", en: "The Jenkinsfile: test the code, then test the data" } },
+            { file: "03-rapport-canary.webp", caption: { fr: "Rapport du Data Canary : dédoublonnage oublié, BLOCK à 56,7 / 100", en: "Data Canary report: missing deduplication, BLOCK at 56.7 / 100" } },
+            { file: "04-dashboard-grafana.webp", caption: { fr: "Dashboard Grafana : énergie, PR par zone, plan de nettoyage, historique du canary", en: "Grafana dashboard: energy, PR by zone, cleaning plan, canary history" } },
+            { file: "05-telemetrie-pr.webp", caption: { fr: "Télémétrie et Performance Ratio : la zone C décroche, son robot est en panne", en: "Telemetry and Performance Ratio: zone C drops, its robot is down" } },
+            { file: "06-plan-nettoyage.webp", caption: { fr: "Plan de nettoyage du 15 mars : la rangée en panne part en inspection", en: "Cleaning plan for 15 March: the faulty array is sent to inspection" } }
+        ]
+    },
+    {
         id: "spotify-pipeline",
         group: "data",
         featured: true,

@@ -1,4 +1,7 @@
 [
+  { "q": "Has he used Jenkins?", "expect": ["aws-jenkins-pipeline"] },
+  { "q": "C'est quoi le Data Canary ?", "expect": ["aws-jenkins-pipeline"] },
+  { "q": "Quel projet déploie sur AWS avec Terraform ?", "expect": ["aws-jenkins-pipeline"] },
   { "q": "Has he used SSIS?", "expect": ["ssis-pipelines"] },
   { "q": "Quels projets utilisent SQL Server Integration Services ?", "expect": ["ssis-pipelines"] },
   { "q": "Pourquoi TRIM dans le Conditional Split SSIS ?", "expect": ["ssis-pipelines"] },

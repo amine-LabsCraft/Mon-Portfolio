@@ -202,8 +202,8 @@ window.PORTFOLIO_DOMAINS = [
             },
             {
                 title: { fr: "Tests et CI/CD", en: "Testing and CI/CD" },
-                text: { fr: "pytest, GitHub Actions et, en entreprise, GitLab CI/CD pour promouvoir ou annuler une version de modèle.", en: "pytest, GitHub Actions and, at work, GitLab CI/CD to promote or roll back a model version." },
-                proof: ["brainscan", "fraud-telecom"]
+                text: { fr: "pytest, GitHub Actions, Jenkins avec un Data Canary qui bloque une mise en production si les données ont bougé, et, en entreprise, GitLab CI/CD pour promouvoir ou annuler une version de modèle.", en: "pytest, GitHub Actions, Jenkins with a Data Canary that blocks a release if the data moved, and, at work, GitLab CI/CD to promote or roll back a model version." },
+                proof: ["aws-jenkins-pipeline", "brainscan", "fraud-telecom"]
             },
             {
                 title: { fr: "Conteneurs et déploiement", en: "Containers and deployment" },
@@ -212,7 +212,7 @@ window.PORTFOLIO_DOMAINS = [
             }
         ],
         skills: [
-            "Docker", "Docker Compose", "Kubernetes", "Prometheus", "Grafana", "Loki", "Nginx", "GitHub Actions", "GitLab CI/CD", "Git",
+            "Docker", "Docker Compose", "Kubernetes", "Prometheus", "Grafana", "Loki", "Nginx", "GitHub Actions", "Jenkins", "GitLab CI/CD", "Git",
             "Versioning", "pytest", "uv", "Terraform", "Autoscaling", "Logic Apps"
         ]
     }

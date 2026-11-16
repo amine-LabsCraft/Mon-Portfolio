@@ -133,6 +133,18 @@ window.PORTFOLIO_ARCHITECTURES = {
             { title: { fr: "Supervision", en: "Monitoring" }, items: ["Data Factory"], detail: { fr: "Suivi des exécutions, gestion des erreurs et planification.", en: "Run monitoring, error handling and scheduling." } }
         ]
     },
+    "aws-jenkins-pipeline": {
+        stages: [
+            { title: { fr: "Source", en: "Source" }, items: ["Python"], detail: { fr: "Simulateur de télémétrie : 24 rangées, une mesure toutes les 15 minutes, météo et pannes réalistes.", en: "Telemetry simulator: 24 arrays, one reading every 15 minutes, realistic weather and faults." } },
+            { title: { fr: "Bronze → Silver", en: "Bronze → Silver" }, items: ["Spark", "AWS S3"], detail: { fr: "Validation par contrat de données, quarantaine, dédoublonnage, Parquet typé (EMR Serverless sur AWS).", en: "Data-contract validation, quarantine, deduplication, typed Parquet (EMR Serverless on AWS)." } },
+            { title: { fr: "Gold", en: "Gold" }, items: ["PostgreSQL", "dbt"], detail: { fr: "Performance Ratio, perte en MAD et recommandation de nettoyage, 23 tests dbt.", en: "Performance Ratio, loss in MAD and cleaning recommendation, 23 dbt tests." } },
+            { title: { fr: "Restitution", en: "Reporting" }, items: ["Grafana"], detail: { fr: "Dashboard provisionné : énergie, PR par zone, plan de nettoyage, historique du canary.", en: "Provisioned dashboard: energy, PR by zone, cleaning plan, canary history." } }
+        ],
+        bands: [
+            { title: { fr: "Orchestration", en: "Orchestration" }, items: ["Airflow"], detail: { fr: "DAG sunops_daily qui lance chaque étape dans l'image Docker validée (MWAA en production).", en: "sunops_daily DAG running each step in the approved Docker image (MWAA in production)." } },
+            { title: { fr: "CI/CD et cloud", en: "CI/CD and cloud" }, items: ["Jenkins", "Terraform", "Docker"], detail: { fr: "Quality gates, Data Canary, terraform plan, validation manuelle puis déploiement S3, ECR et EMR Serverless.", en: "Quality gates, Data Canary, terraform plan, manual approval then deployment to S3, ECR and EMR Serverless." } }
+        ]
+    },
     "ssis-pipelines": {
         stages: [
             { title: { fr: "Source", en: "Source" }, items: ["SQL Server", "T-SQL"], detail: { fr: "Base GestionDB sur SQL Server Express : produits, vendeurs, régions, commandes.", en: "GestionDB database on SQL Server Express: products, sellers, regions, orders." } },

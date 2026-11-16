@@ -13,6 +13,89 @@ const DOC = (id, doc) => { window.PORTFOLIO_DOCS[id] = doc; };
 
 /* ===================== Data engineering & Cloud ===================== */
 
+DOC("aws-jenkins-pipeline", {
+    context: {
+        fr: "Une centrale solaire fictive près de Ouarzazate, OZZ-1 : 24 rangées de panneaux qui envoient une mesure toutes les 15 minutes. Le sable et la poussière font perdre de l'énergie, des robots nettoient, mais l'eau est rare : il faut savoir chaque jour où nettoyer en priorité. Le dépôt était au départ un tutoriel Jenkins + AWS qui déployait une page Flask ; il garde l'idée (Jenkins pilote le déploiement sur AWS) et l'applique à un pipeline de données.",
+        en: "A fictional solar plant near Ouarzazate, OZZ-1: 24 panel arrays sending one reading every 15 minutes. Sand and dust cost energy, robots clean, but water is scarce: every day the team must know where to clean first. The repository started as a Jenkins + AWS tutorial deploying a Flask page; it keeps the idea (Jenkins drives deployment to AWS) and applies it to a data pipeline."
+    },
+    pains: {
+        fr: ["La production brute ne dit rien : un jour nuageux, tous les panneaux produisent moins, et une panne ressemble à de la poussière.", "Les capteurs envoient des doublons, des valeurs absurdes (9 999 °C, puissance négative) et des rangées inconnues.", "Un changement de code peut gonfler l'énergie de 1 % alors que les tests unitaires passent et que le nombre de lignes ne bouge pas.", "Une colonne renommée casse tous les dashboards sans qu'aucun test ne le voie."],
+        en: ["Raw output says nothing: on a cloudy day every panel produces less, and a fault looks like dust.", "Sensors send duplicates, absurd values (9,999 °C, negative power) and unknown arrays.", "A code change can inflate energy by 1% while unit tests pass and the row count stays the same.", "A renamed column breaks every dashboard without any test noticing."]
+    },
+    solution: { fr: "Un pipeline Medallion Spark + dbt orchestré par Airflow, et une CI/CD Jenkins qui teste aussi les données : un Data Canary compare main et la branche sur un échantillon doré avant tout déploiement Terraform sur AWS.", en: "A Spark + dbt Medallion pipeline orchestrated by Airflow, and a Jenkins CI/CD that also tests the data: a Data Canary compares main and the branch on a golden sample before any Terraform deployment to AWS." },
+    result: { fr: "Chaque matin, un plan de nettoyage chiffré en dirhams ; et les 4 scénarios de régression testés sont correctement jugés (1 PROMOTE, 3 BLOCK).", en: "Every morning, a cleaning plan costed in dirhams; and all 4 tested regression scenarios are judged correctly (1 PROMOTE, 3 BLOCK)." },
+    steps: [
+        { title: { fr: "Simuler la centrale", en: "Simulate the plant" }, text: { fr: "3 zones × 2 onduleurs × 4 rangées de 250 kWc. Jours clairs, nuageux, Chergui (+9 °C, encrassement ×4), tempêtes de sable, robot de la zone C en panne, rangée B-INV2-S3 défaillante (−28 %), et ~1 % de doublons et de lignes corrompues.", en: "3 zones × 2 inverters × 4 arrays of 250 kWp. Clear and cloudy days, Chergui wind (+9 °C, 4× soiling), sandstorms, zone C robot down, faulty array B-INV2-S3 (−28%), and ~1% duplicates and corrupted rows." }, tech: ["Python"] },
+        { title: { fr: "Écrire le contrat", en: "Write the contract" }, text: { fr: "contracts/telemetry.yml fixe types, champs obligatoires, plages, valeurs permises et clé primaire (array_id, ts). Spark en génère ses règles, et la CI refuse un changement cassant sans montée de version majeure.", en: "contracts/telemetry.yml sets types, required fields, ranges, allowed values and the primary key (array_id, ts). Spark generates its rules from it, and CI rejects a breaking change without a major version bump." }, tech: ["Python"] },
+        { title: { fr: "Bronze → Silver avec Spark", en: "Bronze → Silver with Spark" }, text: { fr: "Le JSON brut est gardé tel quel par jour. Spark valide chaque ligne, envoie les invalides en quarantaine avec la règle cassée, dédoublonne et écrit du Parquet typé : 345 rejets (1,06 %) et 326 doublons sur 32 588 mesures.", en: "Raw JSON is kept as is, partitioned by day. Spark validates each row, sends invalid ones to quarantine with the broken rule, deduplicates and writes typed Parquet: 345 rejects (1.06%) and 326 duplicates out of 32,588 readings." }, tech: ["Spark", "AWS S3"] },
+        { title: { fr: "Gold avec dbt", en: "Gold with dbt" }, text: { fr: "Chargement idempotent dans PostgreSQL, puis staging → intermediate → marts : Performance Ratio, comparaison au meilleur panneau du jour, perte en MAD et recommandation CLEAN_NOW / SCHEDULE / INSPECT / OK. 23 tests, dont « la rangée en panne n'est jamais envoyée au nettoyage ».", en: "Idempotent load into PostgreSQL, then staging → intermediate → marts: Performance Ratio, comparison with the day's best array, loss in MAD and a CLEAN_NOW / SCHEDULE / INSPECT / OK recommendation. 23 tests, including \"the faulty array is never sent to cleaning\"." }, tech: ["dbt", "PostgreSQL"] },
+        { title: { fr: "Construire le Data Canary", en: "Build the Data Canary" }, text: { fr: "Un échantillon doré (seed 42, 7 jours) passe dans le code de main et dans celui de la branche. 6 contrôles comparent les tables Gold (schéma, lignes, clés, NULL, sommes, écarts ligne à ligne) : PROMOTE si aucun FAIL et score ≥ 85, sinon BLOCK.", en: "A golden sample (seed 42, 7 days) goes through main's code and the branch's code. 6 checks compare the Gold tables (schema, rows, keys, NULLs, sums, row-level gaps): PROMOTE if no FAIL and score ≥ 85, otherwise BLOCK." }, tech: ["Python", "PostgreSQL"] },
+        { title: { fr: "Automatiser avec Jenkins", en: "Automate with Jenkins" }, text: { fr: "Une image Docker pour tout, puis ruff, 40 tests pytest et contrat en parallèle, Data Canary, terraform plan archivé. Sur main seulement : validation manuelle, terraform apply et publication de l'image et du code. GitHub Actions rejoue les gates pour le badge.", en: "One Docker image for everything, then ruff, 40 pytest tests and the contract in parallel, Data Canary, archived terraform plan. On main only: manual approval, terraform apply and publication of the image and code. GitHub Actions replays the gates for the badge." }, tech: ["Jenkins", "Docker", "pytest", "GitHub Actions"] },
+        { title: { fr: "Déployer et exploiter", en: "Deploy and run" }, text: { fr: "Terraform crée sur AWS (eu-west-3) le lac S3, le bucket d'artefacts, ECR, EMR Serverless et des rôles IAM restreints. Airflow lance chaque jour les 5 tâches dans l'image validée, Grafana affiche le plan de nettoyage et l'historique du canary.", en: "Terraform creates on AWS (eu-west-3) the S3 lake, the artifacts bucket, ECR, EMR Serverless and restricted IAM roles. Airflow runs the 5 tasks daily in the approved image, Grafana shows the cleaning plan and canary history." }, tech: ["Terraform", "AWS", "Airflow", "Grafana"] }
+    ],
+    map: {
+        stack: ["Python"],
+        zones: [
+            { id: "ci", title: { fr: "CI/CD · Jenkins", en: "CI/CD · Jenkins" }, stack: ["Docker", "pytest", "GitHub Actions"], nodes: [
+                { id: "jk", name: "Jenkinsfile", tech: "Jenkins", note: { fr: "ruff, pytest, contrat", en: "ruff, pytest, contract" } },
+                { id: "canary", name: "Data Canary", tech: "Python", note: { fr: "main vs branche, /100", en: "main vs branch, /100" } },
+                { id: "tf", name: "Terraform", tech: "Terraform", note: { fr: "S3, ECR, EMR, IAM", en: "S3, ECR, EMR, IAM" } }
+            ] },
+            { id: "src", title: { fr: "Source · Airflow", en: "Source · Airflow" }, nodes: [
+                { id: "gen", name: "Passerelle IoT", tech: "Python", note: { fr: "Simulateur, 15 min", en: "Simulator, 15 min" } },
+                { id: "contract", name: "telemetry.yml", tech: "YAML", note: { fr: "Contrat de données 1.0.0", en: "Data contract 1.0.0" } },
+                { id: "af", name: "sunops_daily", tech: "Airflow", note: { fr: "DAG quotidien, 5 tâches", en: "Daily DAG, 5 tasks" } }
+            ] },
+            { id: "lake", title: { fr: "Lac · AWS S3", en: "Lake · AWS S3" }, stack: ["Spark", "EMR Serverless"], nodes: [
+                { id: "bronze", name: "Bronze", tech: "AWS S3", note: { fr: "JSON brut par jour", en: "Raw JSON per day" } },
+                { id: "silver", name: "Silver", tech: "Spark", note: { fr: "Parquet typé, dédoublonné", en: "Typed, deduplicated Parquet" } },
+                { id: "quar", name: "Quarantaine", tech: "Spark", note: { fr: "Ligne rejetée + motif", en: "Rejected row + reason" } }
+            ] },
+            { id: "wh", title: { fr: "Entrepôt", en: "Warehouse" }, stack: ["PostgreSQL"], nodes: [
+                { id: "raw", name: "silver.telemetry", tech: "PostgreSQL", note: { fr: "Chargement idempotent", en: "Idempotent load" } },
+                { id: "gold", name: "Gold", tech: "dbt", note: { fr: "PR, perte MAD, 23 tests", en: "PR, MAD loss, 23 tests" } },
+                { id: "ops", name: "ops.*", tech: "PostgreSQL", note: { fr: "Santé + historique canary", en: "Health + canary history" } }
+            ] },
+            { id: "bi", title: { fr: "Restitution", en: "Reporting" }, nodes: [
+                { id: "graf", name: "Grafana", tech: "Grafana", note: { fr: "Plan de nettoyage", en: "Cleaning plan" } }
+            ] }
+        ],
+        links: [
+            { from: "jk", to: "canary", label: { fr: "étape 3", en: "stage 3" }, kind: "control" },
+            { from: "jk", to: "tf", label: { fr: "après validation", en: "after approval" }, kind: "control" },
+            { from: "jk", to: "contract", label: { fr: "compatibilité", en: "compatibility" }, kind: "control" },
+            { from: "jk", to: "af", label: { fr: "image validée", en: "approved image" }, kind: "control" },
+            { from: "tf", to: "bronze", label: { fr: "provisionne", en: "provisions" }, kind: "control" },
+            { from: "gen", to: "bronze", label: { fr: "JSON", en: "JSON" }, kind: "data" },
+            { from: "contract", to: "silver", label: { fr: "règles", en: "rules" }, kind: "control" },
+            { from: "af", to: "silver", label: { fr: "bronze_to_silver", en: "bronze_to_silver" }, kind: "control" },
+            { from: "bronze", to: "silver", label: { fr: "Spark", en: "Spark" }, kind: "data" },
+            { from: "bronze", to: "quar", label: { fr: "rejets", en: "rejects" }, kind: "data" },
+            { from: "silver", to: "raw", label: { fr: "par jour", en: "per day" }, kind: "data" },
+            { from: "raw", to: "gold", label: { fr: "dbt build", en: "dbt build" }, kind: "data" },
+            { from: "canary", to: "ops", label: { fr: "verdict", en: "verdict" }, kind: "monitor" },
+            { from: "gold", to: "graf", label: { fr: "recommandations", en: "recommendations" }, kind: "data" },
+            { from: "ops", to: "graf", label: { fr: "santé, canary", en: "health, canary" }, kind: "monitor" }
+        ]
+    },
+    decisions: [
+        { choice: { fr: "Tester les données, pas seulement le code", en: "Test the data, not just the code" }, why: { fr: "Les tests unitaires vérifient ce que l'auteur a prévu ; le Data Canary mesure l'impact réel d'un changement sur les tables que lisent les utilisateurs.", en: "Unit tests check what the author anticipated; the Data Canary measures a change's real impact on the tables users read." } },
+        { choice: { fr: "Un échantillon doré déterministe (seed 42)", en: "A deterministic golden sample (seed 42)" }, why: { fr: "Deux exécutions du même code donnent exactement les mêmes chiffres : tout écart vient forcément du changement testé.", en: "Two runs of the same code give exactly the same numbers: any gap must come from the change under test." } },
+        { choice: { fr: "Aucun FAIL toléré, même avec un bon score", en: "No FAIL allowed, even with a good score" }, why: { fr: "Une colonne renommée obtient 93,8 / 100 mais casserait tous les dashboards : la règle « zéro FAIL » la bloque.", en: "A renamed column scores 93.8 / 100 but would break every dashboard: the \"zero FAIL\" rule blocks it." } },
+        { choice: { fr: "Règles de validation générées depuis le contrat YAML", en: "Validation rules generated from the YAML contract" }, why: { fr: "Une règle n'existe qu'à un seul endroit, versionnée et revue comme du code ; la CI détecte les changements cassants.", en: "A rule lives in one place only, versioned and reviewed like code; CI detects breaking changes." } },
+        { choice: { fr: "Comparer chaque panneau au meilleur du jour", en: "Compare each array with the day's best" }, why: { fr: "La météo touche tout le monde de la même façon : l'écart restant vient de la poussière ou d'une panne, que la part de statut DEGRADED permet de distinguer.", en: "Weather hits every array the same way: the remaining gap comes from dust or a fault, which the share of DEGRADED status tells apart." } },
+        { choice: { fr: "Une seule image Docker pour toutes les étapes", en: "One Docker image for every step" }, why: { fr: "Jenkins, Airflow et le poste local exécutent exactement le code que le canary a validé.", en: "Jenkins, Airflow and the local machine run exactly the code the canary approved." } }
+    ],
+    results: {
+        fr: ["Run de 14 jours : 32 588 mesures, 31 917 lignes Silver, dbt build 30/30 PASS.", "Le 15 mars : 12 CLEAN_NOW, 4 SCHEDULE, 1 INSPECT, 7 OK et 1 707 MAD perdus à cause de la poussière ; la rangée en panne part bien en inspection.", "Data Canary : safe-refactor PROMOTE (100), lost-dedup BLOCK (56,7), unit-bug BLOCK (55,6), renamed-column BLOCK (93,8) ; le bug du dédoublonnage oublié a aussi été bloqué dans Jenkins."],
+        en: ["14-day run: 32,588 readings, 31,917 Silver rows, dbt build 30/30 PASS.", "On 15 March: 12 CLEAN_NOW, 4 SCHEDULE, 1 INSPECT, 7 OK and 1,707 MAD lost to dust; the faulty array is correctly sent to inspection.", "Data Canary: safe-refactor PROMOTE (100), lost-dedup BLOCK (56.7), unit-bug BLOCK (55.6), renamed-column BLOCK (93.8); the missing-deduplication bug was also blocked in Jenkins."]
+    },
+    next: {
+        fr: ["Brancher une vraie source (API météo et données ouvertes de production).", "Comparer par échantillon de partitions pour les gros volumes, et publier le rapport du canary en commentaire de pull request.", "Passer l'état Terraform sur S3 avec verrou DynamoDB et ajouter des alertes Grafana sur la quarantaine et les pertes."],
+        en: ["Plug in a real source (weather API and open production data).", "Compare sampled partitions for large volumes, and post the canary report as a pull request comment.", "Move Terraform state to S3 with a DynamoDB lock and add Grafana alerts on quarantine and losses."]
+    }
+});
+
 DOC("spotify-pipeline", {
     context: {
         fr: "Une application de streaming musical enregistre ses abonnés, artistes, titres et chaque écoute dans une base Azure SQL. Pour analyser ces données sans charger la production, il faut les amener dans un lakehouse et suivre leurs changements dans le temps.",
@@ -1485,6 +1568,7 @@ DOC("botola-pro", {
 window.PORTFOLIO_DOCS_EN_NAMES = {
     "Connexion de projet": "Project connection", "Produits triés": "Sorted products", "Un fichier par catégorie": "One file per category",
     "Comptage par catégorie": "Count per category", "Classeur Excel": "Excel workbook", "01 Extraction": "01 Extract",
+    "Passerelle IoT": "IoT gateway", "Quarantaine": "Quarantine",
     "Requêtes d'analyse": "Analysis queries", "Workers Celery": "Celery workers",
     "Agents IA": "AI agents", "Parquet bruts": "Raw Parquet", "Stockage objet": "Object storage", "Agrégation": "Aggregation", "Producteur": "Producer",
     "Consommateur": "Consumer", "Faits courses": "Ride facts", "Zone brute": "Raw zone", "Zone enrichie": "Enriched zone",
