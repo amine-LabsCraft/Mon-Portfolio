@@ -4,10 +4,10 @@
  *    français et anglais et choisit les fiches utiles dans un catalogue.
  *    Il n'est appelé que pour les relances : son quota (8 000 tokens par minute) est ainsi réservé à ce cas.
  * 2. Recherche hybride : fiches du routeur + BM25 + embeddings Cohere, fusionnés par RRF (retrieve.mjs).
- * 3. Génération : GPT-OSS 120B via Groq, en streaming ; GPT-OSS 20B puis OpenRouter en secours.
+ * 3. Génération : GPT-OSS 120B via Groq, en streaming ; GPT-OSS 20B, NVIDIA puis OpenRouter en secours.
  * Le prompt commence par une partie fixe (règles + profil) : identique à chaque requête, elle peut profiter
  * du cache de prompt de Groq (les tokens en cache ne comptent pas dans la limite par minute).
- * Clés côté serveur uniquement : GROQ_API_KEY (obligatoire), COHERE_API_KEY et OPENROUTER_API_KEY (optionnelles).
+ * Clés côté serveur uniquement : GROQ_API_KEY (obligatoire), COHERE_API_KEY, NVIDIA et OPENROUTER_API_KEY (optionnelles).
  */
 import { retrieve, ALWAYS, CATALOG, ROUTES, HAS_VECTORS } from "./retrieve.mjs";
 import { embed } from "./embed.mjs";
@@ -22,6 +22,8 @@ const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const PROVIDERS = [
     { name: "groq", url: GROQ_URL, key: "GROQ_API_KEY", model: process.env.GROQ_MODEL || "openai/gpt-oss-120b", extra: { reasoning_effort: "low" } },
     { name: "groq-20b", url: GROQ_URL, key: "GROQ_API_KEY", model: "openai/gpt-oss-20b", extra: { reasoning_effort: "low" } },
+    /* Raisonnement désactivé : la réponse commence en moins d'une seconde au lieu de plusieurs. */
+    { name: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", key: "NVIDIA", model: process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-super-vl-120b-a12b", extra: { chat_template_kwargs: { enable_thinking: false } } },
     { name: "openrouter", url: "https://openrouter.ai/api/v1/chat/completions", key: "OPENROUTER_API_KEY", model: process.env.OPENROUTER_MODEL || "meta-llama/llama-3.3-70b-instruct" }
 ];
 
