@@ -51,7 +51,7 @@ window.PORTFOLIO_DOMAINS = [
         skills: [
             "Python", "SQL", "T-SQL", "Spark", "PySpark", "Spark SQL", "Kafka", "Kafka protocol", "ZooKeeper", "Hadoop HDFS", "YARN",
             "Airflow", "Airflow 3", "Celery", "Redis", "dbt", "Delta Lake", "Parquet", "Databricks", "Auto Loader", "Delta Live Tables",
-            "Azure Data Factory", "Data Flow", "Metadata-driven", "SSIS", "SQL Server", "ADO.NET", "Azure Event Hubs", "PostgreSQL", "MySQL", "MongoDB", "SQLite", "Azure SQL",
+            "Azure Data Factory", "Data Flow", "Metadata-driven", "SSIS", "SSAS", "SQL Server", "ADO.NET", "Azure Event Hubs", "PostgreSQL", "MySQL", "MongoDB", "SQLite", "Azure SQL",
             "NoSQL", "asyncio", "aiosqlite", "Snowflake", "Data import", "WebSocket", "REST", "requests", "Jinja2", "Pydantic", "Star schema", "Data warehouse", "Database design",
             "Normalization", "ETL / ELT", "Dimensional modeling", "Data modeling", "Data architecture", "Lakehouse", "PolyBase",
             "Window functions", "Joins", "Aggregations", "Data lifecycle"
@@ -182,7 +182,7 @@ window.PORTFOLIO_DOMAINS = [
             }
         ],
         skills: [
-            "SQL", "T-SQL", "Serverless SQL", "Power BI", "pandas", "Matplotlib", "Seaborn", "Data viz", "Folium", "Chart.js", "SheetJS",
+            "SQL", "T-SQL", "MDX", "SSAS", "Serverless SQL", "Power BI", "pandas", "Matplotlib", "Seaborn", "Data viz", "Folium", "Chart.js", "SheetJS",
             "Data analytics", "Jupyter", "Star schema", "Data modeling", "Dimensional modeling", "Window functions", "Joins", "Aggregations",
             "Streamlit", "MATLAB", "Python"
         ]

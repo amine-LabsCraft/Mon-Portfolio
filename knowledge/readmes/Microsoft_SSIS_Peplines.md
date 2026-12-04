@@ -1,47 +1,166 @@
-<p align="center">
-  <img src="docs/images/00_banner.svg" alt="Microsoft SSIS Pipelines : 5 packages ETL avec SQL Server Integration Services" width="100%">
-</p>
+# Business Intelligence avec SQL Server
 
-<p align="center">
-  <img src="https://img.shields.io/badge/SQL%20Server-2022%20Express-CC2927?logo=microsoftsqlserver&logoColor=white" alt="SQL Server 2022">
-  <img src="https://img.shields.io/badge/SSIS-Integration%20Services-5C2D91?logo=visualstudio&logoColor=white" alt="SSIS">
-  <img src="https://img.shields.io/badge/Visual%20Studio-2022-5C2D91?logo=visualstudio&logoColor=white" alt="Visual Studio">
-  <img src="https://img.shields.io/badge/T--SQL-scripts-336791" alt="T-SQL">
-  <img src="https://img.shields.io/badge/Excel-destination-217346?logo=microsoftexcel&logoColor=white" alt="Excel">
-</p>
+Une entreprise enregistre ses ventes dans une base de données. Comment savoir **ce qui se vend, où et quand** ?
 
-# Microsoft SSIS Pipelines
+Ce dépôt y répond en quatre travaux pratiques, du premier `CREATE TABLE` jusqu'au cube OLAP. Chaque TP ajoute un maillon à la même chaîne, avec les mêmes données.
+
+## La chaîne complète
+
+Schéma : GestionDB, staging, DataDW, cube Vente et rapports, avec le TP qui réalise chaque passage.
+
+## Une vente suivie de bout en bout
+
+Schéma : La vente d'un ordinateur portable à 7 200, depuis GestionDB jusqu'au cube.
+
+La même vente change de forme à chaque étape, mais jamais de montant.
+
+## Les résultats
+
+Schéma : Ventes 2025 par mois et par catégorie : l'informatique domine, sauf en février.
+
+<details>
+<summary><b>Voir les chiffres dans un tableau</b></summary>
+
+| Catégorie | Janvier | Février | Mars | Total | Part |
+|---|---:|---:|---:|---:|---:|
+| Informatique | 12 090 | 7 560 | 17 550 | **37 200** | 67,8 % |
+| Mobilier | 2 400 | 8 600 | 5 100 | **16 100** | 29,3 % |
+| Fournitures | 415 | 845 | 304 | **1 564** | 2,9 % |
+| **Total** | **14 905** | **17 005** | **22 954** | **54 864** | **100 %** |
+
+</details>
+
+## Compétences mises en pratique
+
+- **Modélisation décisionnelle** : faits, mesures, dimensions, hiérarchies, étoile et flocon.
+- **ETL avec SSIS** : tri, fractionnement conditionnel, agrégation, jointure, colonnes dérivées.
+- **Entrepôt de données** : base de staging, construction des clés, chargement relançable sans doublon.
+- **OLAP avec SSAS** : dimensions, cube, déploiement, traitement, requêtes MDX.
+- **Contrôle qualité** : résultats recalculés en SQL et comparés à chaque étape.
+
+## TP1 : Modélisation et SQL
+
+**L'idée :** avant d'analyser des ventes, il faut décider *quoi mesurer* et *selon quels axes*. Ce TP apprend à dessiner ce modèle, puis crée les deux bases utilisées dans les TP suivants.
+
+📄 [Rapport complet (PDF)](Rapport_TP1.pdf)
+
+### Vue d'ensemble
+
+Schéma : Quatre questions de modélisation, puis deux bases : GestionDB et DataDW.
+
+| Partie | Ce qu'on fait | Résultat |
+|---|---|---|
+| **Modéliser** | Traduire quatre besoins métier en schémas | Cinq modèles en étoile, un modèle en flocon |
+| **Créer** | Écrire la base de gestion et ses données | `GestionDB`, 5 tables et 60 lignes |
+| **Interroger** | Compter les commandes, calculer les montants | Un total de **54 864** |
+| **Préparer** | Créer la structure de l'entrepôt | `DataDW`, 4 tables vides, remplies au [TP3](../TP3_SSIS_DataWarehouse/README.md) |
+
+> Les schémas des quatre exercices sont les solutions proposées dans le rapport.
+
+### Exercices de modélisation en étoile et en flocon
+
+#### Exercice 1 : ventes de vaisselle jetable
+
+**Le besoin :** observer les ventes dans des lieux de distribution répartis dans plusieurs villes.
+
+Schéma : Schéma en étoile : FAIT_VENTES entouré de DIM_LIEU, DIM_PERIODE et DIM_TYPE_ARTICLE.
+
+La table de faits ne contient que deux sortes de colonnes : des **clés** vers les dimensions et des **mesures**. Tout ce qui décrit un lieu ou une période reste dans sa dimension.
+
+#### Exercice 2 : restauration rapide
+
+**Le besoin :** mesurer la quantité vendue et le bénéfice par jour, par restaurant et par aliment, puis regrouper par mois, année, ville ou pays.
+
+Schéma : Le même modèle en étoile et en flocon.
+
+| Critère | Étoile | Flocon |
+|---|---|---|
+| Tables | Une par axe | Une par niveau de hiérarchie |
+| Répétitions | Le pays est répété pour chaque restaurant | Le pays est stocké une seule fois |
+| Requêtes | Peu de jointures | Une jointure de plus par niveau |
+
+#### Exercice 3 : entrepôt Chausséria
+
+**Le besoin :** compter les paires vendues par mois, magasin et modèle, puis ajouter le genre, la pointure et la couleur.
+
+Schéma : Trois axes de départ, trois axes ajoutés, et le tableau des ventes par magasin et par modèle.
+
+Ajouter un critère revient à ajouter une dimension et une clé dans la table de faits. Les anciennes analyses restent possibles.
+
+#### Exercice 4 : agence de voyage
+
+**Le besoin :** analyser le nombre et le montant des ventes selon huit critères.
+
+Schéma : Schéma en étoile à huit critères, dont deux dates.
+
+La date d'achat et la date de départ ont les mêmes attributs. Une seule table `DIM_DATE` suffit, reliée **deux fois** à la table de faits.
+
+### La base de gestion GestionDB
+
+Schéma : Schéma de GestionDB : Vendeur, Region, Commande, Produit et LigneCommande.
+
+Cette base enregistre les ventes au quotidien. Ses contraintes protègent les données :
+
+| Contrainte | Ce qu'elle empêche |
+|---|---|
+| Clé primaire (`ord_id`, `prod_id`) | Le même produit deux fois dans une commande |
+| Clés étrangères | Une ligne sans commande ou sans produit |
+| `CHECK (quantity > 0)` | Une quantité nulle ou négative |
+| `CHECK (unit_price >= 0)` | Un prix négatif |
+
+Le montant n'est pas stocké. Il se calcule :
+
+```sql
+SELECT P.category, SUM(LC.quantity * LC.unit_price) AS Montant
+FROM Produit AS P
+JOIN LigneCommande AS LC ON P.prod_id = LC.prod_id
+GROUP BY P.category;
+```
+
+### L'entrepôt DataDW
+
+Schéma : Schéma en étoile de DataDW : FactVentes, DimProduit, DimRegion et DimTime.
+
+| | `GestionDB` | `DataDW` |
+|---|---|---|
+| **Sert à** | Enregistrer | Analyser |
+| **Forme** | Tables reliées en chaîne | Étoile |
+| **Question type** | Que contient la commande 7 ? | Combien a-t-on vendu par région ? |
+| **Jointures** | Jusqu'à quatre | Une par axe |
+
+### Le piège du COUNT
+
+Schéma : COUNT(ord_id) donne 9, COUNT(DISTINCT ord_id) donne 7.
+
+Le premier résultat semblait correct : la requête s'exécutait sans erreur. C'est le **total** qui a révélé le problème : 9 + 6 + 5 = 20 commandes, alors que la base n'en contient que 10.
+
+Avec `DISTINCT`, la somme donne 17 et non 10. C'est normal : une commande qui touche deux catégories est comptée une fois dans chacune.
+
+> Le rapport décrit les scripts d'origine. Les versions de ce dossier intègrent les corrections qu'il signale.
+
+### Vérifier les résultats
+
+| Contrôle | Attendu | |
+|----------|---------|---|
+| Lignes de `Vendeur`, `Region`, `Produit`, `Commande` | 10 chacune | ✅ |
+| Lignes de `LigneCommande` | 20 | ✅ |
+| Commandes par catégorie | Informatique 7, Fournitures 5, Mobilier 5 | ✅ |
+| Montant par catégorie | 37 200, 16 100 et 1 564 | ✅ |
+| Total par catégorie, par employé et par date | 54 864 dans les trois cas | ✅ |
+
+## TP2 : Premiers packages SSIS
+
+**L'idée :** lire une base de données, transformer les lignes au passage et écrire le résultat dans des fichiers. C'est le principe de l'ETL (*Extract, Transform, Load*).
+
+📄 [Rapport complet (PDF)](Rapport_TP2.pdf) · 🖼️ [Captures des exécutions](captures/)
 
 Cinq packages **SQL Server Integration Services (SSIS)** qui lisent une même base opérationnelle, **GestionDB**, et produisent des fichiers plats et un classeur Excel. Chaque package introduit un composant ETL de plus : extraction, tri, routage conditionnel, agrégation, puis jointures par fusion.
 
-Le projet a été réalisé dans le cadre du TP2 du module *Systèmes d'aide à la décision* (ENSA Khouribga, cycle ingénieur IID, 2e année). Tout est reproductible : le dépôt contient le projet Visual Studio, un script qui recrée la base source avec ses données exactes, les fichiers produits par chaque package et un script SQL qui calcule les résultats attendus.
+Le projet a été réalisé dans le cadre du TP2 du module *Systèmes d'aide à la décision* (ENSA Khouribga, cycle ingénieur IID, 2e année). Tout est reproductible : ce dossier contient le projet Visual Studio, un script qui recrée la base source avec ses données exactes, les fichiers produits par chaque package et un script SQL qui calcule les résultats attendus.
 
----
+### Vue d'ensemble
 
-## Sommaire
-
-1. [Vue d'ensemble](#1-vue-densemble)
-2. [Outils utilisés](#2-outils-utilisés)
-3. [Structure du dépôt](#3-structure-du-dépôt)
-4. [La base source GestionDB](#4-la-base-source-gestiondb)
-5. [Démarrage rapide](#5-démarrage-rapide)
-6. [Package 01 : extraction vers un fichier plat](#6-package-01--extraction-vers-un-fichier-plat)
-7. [Package 02 : tri sur deux clés](#7-package-02--tri-sur-deux-clés)
-8. [Package 03 : Conditional Split par catégorie](#8-package-03--conditional-split-par-catégorie)
-9. [Package 04 : Aggregate, nombre de produits par catégorie](#9-package-04--aggregate-nombre-de-produits-par-catégorie)
-10. [Package 05 : deux Merge Join en chaîne vers Excel](#10-package-05--deux-merge-join-en-chaîne-vers-excel)
-11. [Le piège NCHAR et la fonction TRIM](#11-le-piège-nchar-et-la-fonction-trim)
-12. [Vérifier les résultats](#12-vérifier-les-résultats)
-13. [Ce que ce TP m'a appris](#13-ce-que-ce-tp-ma-appris)
-14. [Pistes d'amélioration](#14-pistes-damélioration)
-
----
-
-## 1. Vue d'ensemble
-
-<p align="center">
-  <img src="docs/images/01_overview.svg" alt="Vue d'ensemble : GestionDB alimente 5 packages SSIS qui produisent 7 fichiers" width="100%">
-</p>
+Schéma : Vue d'ensemble : GestionDB alimente 5 packages SSIS qui produisent 7 fichiers.
 
 | # | Package | Composants du Data Flow | Lit | Produit |
 |---|---------|-------------------------|-----|---------|
@@ -53,61 +172,9 @@ Le projet a été réalisé dans le cadre du TP2 du module *Systèmes d'aide à 
 
 Les cinq packages partagent un seul **gestionnaire de connexions de projet**, `GestionDB.conmgr` (ADO.NET, authentification Windows). Chaque package contient une seule *Tâche de flux de données* (Data Flow Task), et c'est dans ce flux que se trouve toute la logique.
 
----
+### La base source GestionDB
 
-## 2. Outils utilisés
-
-| Outil | Rôle dans le projet |
-|-------|---------------------|
-| <img src="docs/images/logos/sql-server.svg" width="18"> **SQL Server 2022 Express** | Héberge la base source `GestionDB` (instance `.\SQLEXPRESS`) |
-| <img src="docs/images/logos/visual-studio.svg" width="18"> **Visual Studio 2022 + extension SSIS** | Conception et exécution des packages `.dtsx` (projet `.dtproj`, cible SQL Server 2022) |
-| **SSIS** (Integration Services) | Moteur ETL : sources ADO.NET, transformations Sort / Conditional Split / Aggregate / Merge Join, destinations Flat File et Excel |
-| <img src="docs/images/logos/t-sql.svg" width="18"> **T-SQL** | Création de la base, contrôle de la source, calcul des résultats attendus |
-| <img src="docs/images/logos/excel.svg" width="18"> **Excel** (pilote ACE OLEDB 12.0) | Destination du package 05 (feuille `Destination_Excel`) |
-
----
-
-## 3. Structure du dépôt
-
-```text
-Microsoft_SSIS_Peplines/
-├── SSIS_Pipelines.slnx                         # solution Visual Studio
-├── SSIS_Pipelines/                             # projet SSIS
-│   ├── SSIS_Pipelines.dtproj                   # projet (modèle de déploiement : Project)
-│   ├── 01_Extract_Produits_to_FlatFile.dtsx
-│   ├── 02_Sort_Produits.dtsx
-│   ├── 03_ConditionalSplit_Categories.dtsx
-│   ├── 04_Aggregate_Count_by_Category.dtsx
-│   ├── 05_MergeJoin_Regions_Employees.dtsx
-│   ├── GestionDB.conmgr                        # connexion ADO.NET vers GestionDB (utilisée)
-│   ├── DataWH.conmgr                           # connexion vers DataDW, préparée pour la suite (non utilisée ici)
-│   ├── Project.params                          # paramètres de projet (vide)
-│   └── SSIS_Pipelines.database
-├── sql/
-│   ├── 00_create_GestionDB.sql                 # recrée la base source et ses données
-│   ├── 01_check_source_GestionDB.sql           # contrôle la source avant de lancer les packages
-│   ├── 99_expected_results.sql                 # ce que chaque fichier doit contenir, calculé en SQL
-│   └── conditional_split_expressions.txt       # expressions prêtes à copier dans SSIS
-├── output/                                     # fichiers réellement produits par les packages
-│   ├── 01_Produits.txt
-│   ├── 02_Produits_tries.txt
-│   ├── 03_Categorie_Informatique.txt
-│   ├── 03_Categorie_Mobilier.txt
-│   ├── 03_Categorie_Fournitures.txt
-│   ├── 04_Nb_produits_par_categorie.txt
-│   └── 05_Regions_Employes.xlsx
-└── docs/images/                                # schémas explicatifs de ce README
-```
-
-Les numéros servent de fil conducteur : le package `03_…` écrit les fichiers `output/03_…`, etc.
-
----
-
-## 4. La base source GestionDB
-
-<p align="center">
-  <img src="docs/images/02_gestiondb_schema.svg" alt="Schéma de GestionDB : Produit, Vendeur, Region, Commande, LigneCommande" width="100%">
-</p>
+Schéma : Schéma de GestionDB : Produit, Vendeur, Region, Commande, LigneCommande.
 
 | Table | Lignes | Rôle | Utilisée par |
 |-------|-------:|------|--------------|
@@ -121,46 +188,9 @@ Toutes les colonnes texte sont en `NCHAR(n)`, c'est-à-dire **à longueur fixe**
 
 Le script [`sql/00_create_GestionDB.sql`](sql/00_create_GestionDB.sql) recrée exactement ce schéma (clés primaires, 4 clés étrangères) et ces données. Il a été vérifié contre la base d'origine : 0 différence sur les colonnes, les types et les 60 lignes.
 
----
+### Package 01 : extraction vers un fichier plat
 
-## 5. Démarrage rapide
-
-### Prérequis
-
-- **SQL Server 2022 Express** (ou toute édition 2022), instance nommée `SQLEXPRESS`.
-- **Visual Studio 2022** avec l'extension **SQL Server Integration Services Projects**.
-- Pour le package 05 : le pilote **Microsoft Access Database Engine** (fournisseur `Microsoft.ACE.OLEDB.12.0`) pour écrire dans Excel.
-
-### Étapes
-
-1. **Cloner le dépôt dans `C:\SSIS_Pipelines`.** Les destinations fichier pointent vers `C:\SSIS_Pipelines\output\`, ce chemin évite donc toute modification.
-
-   ```powershell
-   git clone https://github.com/amine-LabsCraft/Microsoft_SSIS_Peplines.git C:\SSIS_Pipelines
-   ```
-
-2. **Créer la base source.** Ouvrez `sql/00_create_GestionDB.sql` dans SSMS ou VS Code (extension MSSQL) et exécutez-le sur `.\SQLEXPRESS`. Le script se termine par un contrôle : 10 / 10 / 10 / 10 / 20 lignes.
-
-3. **Contrôler la source** (facultatif) avec `sql/01_check_source_GestionDB.sql`. Il ne modifie rien et montre aussi la preuve du piège NCHAR (`DATALENGTH = 60`).
-
-4. **Ouvrir la solution** `SSIS_Pipelines.slnx`. Avec une version de Visual Studio qui ne lit pas encore le format `.slnx`, ouvrez directement `SSIS_Pipelines/SSIS_Pipelines.dtproj`.
-
-5. **Vérifier la connexion.** Dans *Gestionnaires de connexions*, la connexion de projet pointe vers `.\SQLEXPRESS`, base `GestionDB`, authentification Windows. Aucun mot de passe n'est stocké.
-
-6. **Exécuter les packages** un par un : clic droit sur le package, puis *Exécuter le package* (ou `F5` avec le package ouvert). Chaque composant passe au vert et affiche le nombre de lignes sur chaque flèche.
-
-7. **Comparer** les fichiers de `output/` avec `sql/99_expected_results.sql` (voir la [section 12](#12-vérifier-les-résultats)).
-
-> **Le dépôt est cloné ailleurs ?** Ouvrez chaque gestionnaire de connexions *Flat File* (et la connexion Excel du package 05) et remplacez `C:\SSIS_Pipelines\output\` par votre dossier.
-> **Le serveur porte un autre nom ?** Modifiez `Data Source` dans `GestionDB.conmgr` (par exemple `localhost` pour une instance par défaut).
-
----
-
-## 6. Package 01 : extraction vers un fichier plat
-
-<p align="center">
-  <img src="docs/images/03_package01_extract.svg" alt="Package 01 : source ADO.NET vers destination Flat File" width="100%">
-</p>
+Schéma : Package 01 : source ADO.NET vers destination Flat File.
 
 Le « Hello World » de SSIS : lire une table et l'écrire telle quelle dans un fichier texte.
 
@@ -179,13 +209,9 @@ P02       ,Souris sans fil                        …,Informatique
 
 Les espaces après chaque valeur ne sont pas une erreur d'export : ils viennent des colonnes `NCHAR`, qui sont complétées jusqu'à leur longueur fixe.
 
----
+### Package 02 : tri sur deux clés
 
-## 7. Package 02 : tri sur deux clés
-
-<p align="center">
-  <img src="docs/images/04_package02_sort.svg" alt="Package 02 : tri par catégorie croissante puis libellé décroissant" width="100%">
-</p>
+Schéma : Package 02 : tri par catégorie croissante puis libellé décroissant.
 
 | Composant | Type | Configuration |
 |-----------|------|---------------|
@@ -203,13 +229,9 @@ La position de la clé (1, 2) donne la priorité du tri ; le signe donne le sens
 
 > **À savoir** : *Sort* est un composant **bloquant**. Il doit recevoir toutes les lignes avant d'émettre la première. Sur de gros volumes, un `ORDER BY` dans la requête source est souvent préférable.
 
----
+### Package 03 : Conditional Split par catégorie
 
-## 8. Package 03 : Conditional Split par catégorie
-
-<p align="center">
-  <img src="docs/images/05_package03_conditional_split.svg" alt="Package 03 : Conditional Split vers trois fichiers" width="100%">
-</p>
+Schéma : Package 03 : Conditional Split vers trois fichiers.
 
 Le **Conditional Split** joue le rôle d'un `CASE WHEN` appliqué ligne par ligne : chaque condition crée une sortie, et chaque ligne part dans la **première** sortie dont la condition est vraie.
 
@@ -222,13 +244,9 @@ Le **Conditional Split** joue le rôle d'un `CASE WHEN` appliqué ligne par lign
 
 Règles de syntaxe du langage d'expressions SSIS : `==` pour l'égalité, guillemets **doubles**, comparaison **sensible à la casse** (`"informatique"` ne correspond à rien). Les expressions sont prêtes à copier dans [`sql/conditional_split_expressions.txt`](sql/conditional_split_expressions.txt).
 
----
+### Package 04 : Aggregate, nombre de produits par catégorie
 
-## 9. Package 04 : Aggregate, nombre de produits par catégorie
-
-<p align="center">
-  <img src="docs/images/06_package04_aggregate.svg" alt="Package 04 : Aggregate GROUP BY category COUNT prod_id" width="100%">
-</p>
+Schéma : Package 04 : Aggregate GROUP BY category COUNT prod_id.
 
 | Composant | Type | Configuration |
 |-----------|------|---------------|
@@ -248,13 +266,9 @@ Règles de syntaxe du langage d'expressions SSIS : `==` pour l'égalité, guille
 
 > L'ordre des lignes en sortie d'un *Aggregate* **n'est pas garanti** (ici Mobilier sort en premier). Si l'ordre compte, il faut ajouter un *Sort* après l'agrégat.
 
----
+### Package 05 : deux Merge Join en chaîne vers Excel
 
-## 10. Package 05 : deux Merge Join en chaîne vers Excel
-
-<p align="center">
-  <img src="docs/images/07_package05_merge_join.svg" alt="Package 05 : 3 sources, 4 Sort, 2 Merge Join, destination Excel" width="100%">
-</p>
+Schéma : Package 05 : 3 sources, 4 Sort, 2 Merge Join, destination Excel.
 
 **Question métier** : dans quelle région travaille chaque employé ? La réponse passe par `Commande`, qui relie un vendeur (`emp_id`) à une région (`reg_id`).
 
@@ -269,6 +283,8 @@ Règles de syntaxe du langage d'expressions SSIS : `==` pour l'égalité, guille
 
 **Résultat** : 10 lignes dans Excel.
 
+> Relancer le package **ajoute** 10 lignes à la feuille au lieu de les remplacer. C'est pourquoi le rapport, rédigé après une seconde exécution, en compte 20. Videz la feuille avant de relancer.
+
 | emp_name | reg_id | reg_name |
 |----------|--------|----------|
 | Youssef Alami | R01 | Casablanca-Settat |
@@ -279,23 +295,17 @@ Règles de syntaxe du langage d'expressions SSIS : `==` pour l'égalité, guille
 
 Équivalent SQL : deux `JOIN` successifs, voir le dernier bloc de [`sql/99_expected_results.sql`](sql/99_expected_results.sql).
 
-### Pourquoi autant de tris ?
+#### Pourquoi autant de tris ?
 
-<p align="center">
-  <img src="docs/images/09_merge_join_sorted_inputs.svg" alt="Merge Join : les deux entrées triées sont lues en parallèle" width="100%">
-</p>
+Schéma : Merge Join : les deux entrées triées sont lues en parallèle.
 
 Un **Merge Join** fonctionne comme une fermeture éclair : il avance dans deux flux **déjà triés** sur la même clé et apparie les lignes en une seule passe. Si une entrée n'est pas marquée comme triée (`IsSorted`), SSIS refuse de valider le package. D'où les quatre composants *Sort* : deux avant chaque jointure.
 
 Alternative courante : la transformation **Lookup**, qui charge la table de référence (Vendeur ou Region) en cache et n'exige aucun tri.
 
----
+### Le piège NCHAR et la fonction TRIM
 
-## 11. Le piège NCHAR et la fonction TRIM
-
-<p align="center">
-  <img src="docs/images/08_nchar_trim_trap.svg" alt="Le piège NCHAR : Informatique est stocké avec 18 espaces de remplissage" width="100%">
-</p>
+Schéma : Le piège NCHAR : Informatique est stocké avec 18 espaces de remplissage.
 
 C'est l'erreur la plus instructive du TP. La colonne `category` est déclarée en `NCHAR(30)`. SQL Server stocke donc `"Informatique"` (12 caractères) suivi de **18 espaces**, soit 60 octets (`DATALENGTH(category) = 60`).
 
@@ -316,9 +326,7 @@ Trois façons de régler le problème :
    ```
 3. une colonne `NVARCHAR` côté base, qui ne stocke pas d'espaces de remplissage.
 
----
-
-## 12. Vérifier les résultats
+### Vérifier les résultats
 
 Le script [`sql/99_expected_results.sql`](sql/99_expected_results.sql) calcule en SQL ce que chaque fichier doit contenir. Comparaison avec les fichiers produits par SSIS :
 
@@ -330,28 +338,202 @@ Le script [`sql/99_expected_results.sql`](sql/99_expected_results.sql) calcule e
 | 04 | Informatique 4, Mobilier 3, Fournitures 3 | `4,Informatique` · `3,Mobilier` · `3,Fournitures` | ✅ |
 | 05 | 10 couples employé / région | 10 lignes dans la feuille `Destination_Excel` | ✅ |
 
----
+## TP3 : Alimentation de l'entrepôt avec SSIS
 
-## 13. Ce que ce TP m'a appris
+**L'idée :** les ventes sont dans `GestionDB`, mais l'analyse se fait dans `DataDW`. Deux packages SSIS transportent les données de l'une à l'autre et les réorganisent en chemin.
 
-- **Projet SSIS** : modèle de déploiement *Project*, gestionnaire de connexions partagé entre packages, différence entre *flux de contrôle* (Control Flow) et *flux de données* (Data Flow).
-- **Les types comptent jusque dans l'ETL** : un `NCHAR` en source change le comportement d'une expression trois composants plus loin.
-- **Composants bloquants ou non** : *Sort* et *Aggregate* attendent toutes les lignes, une source ou un *Conditional Split* les traitent au fil de l'eau.
-- **Jointures dans SSIS** : *Merge Join* impose des entrées triées ; il faut penser l'ordre des données, pas seulement la condition de jointure.
-- **Valider un pipeline** : recalculer en SQL le résultat attendu et le comparer aux fichiers produits plutôt que de se fier aux coches vertes.
+📄 [Rapport complet (PDF)](Rapport_TP3.pdf) · 🖼️ [Captures des exécutions](captures/)
 
----
+### Vue d'ensemble
 
-## 14. Pistes d'amélioration
+Schéma : GestionDB, GestionDBStaging et DataDW, reliées par deux packages.
 
-- **Paramètres de projet** pour le dossier de sortie et le nom du serveur, au lieu de chemins écrits dans chaque gestionnaire de connexions.
-- **Requêtes source avec `RTRIM`** (ou des colonnes `NVARCHAR`) pour livrer des fichiers sans espaces de remplissage.
-- **Lookup** à la place des deux Merge Join, ce qui supprime les quatre *Sort*.
-- **Déploiement dans le catalogue SSISDB** et planification avec SQL Server Agent.
-- **Chargement de l'entrepôt `DataDW`** : le gestionnaire `DataWH.conmgr` est déjà prêt pour cette étape.
+| # | Package | Lit | Écrit | Rôle |
+|---|---------|-----|-------|------|
+| 1 | `import_data_to_staging_db.dtsx` | `GestionDB` | `GestionDBStaging` | Copier les cinq tables telles quelles |
+| 2 | `import_data_into_dw.dtsx` | `GestionDBStaging` | `DataDW` | Transformer et remplir le schéma en étoile |
 
----
+### Les trois bases
 
-<p align="center">
-  Réalisé par <a href="https://github.com/amine-LabsCraft"><b>Amine AIT ALI</b></a> · Élève-ingénieur Data &amp; IA · ENSA Khouribga
-</p>
+| Base | Rôle | Tables | Clés étrangères |
+|------|------|--------|-----------------|
+| `GestionDB` | La source, utilisée au quotidien | 5 | Oui |
+| `GestionDBStaging` | Une copie pour travailler tranquillement | Les mêmes 5 | Non |
+| `DataDW` | L'entrepôt, organisé pour l'analyse | 3 dimensions et 1 table de faits | Oui |
+
+Dans les packages, les trois connexions ont des noms presque identiques. Voici à quoi elles correspondent :
+
+| Fichier | Nom affiché | Base |
+|---------|-------------|------|
+| `GestionDB.conmgr` | `PC_SQLEXPRESS` | `GestionDB` |
+| `GestionDBStaging.conmgr` | `PC\SQLEXPRESS` | `GestionDBStaging` |
+| `DataDW.conmgr` | `PC_SQLEXPRESS 1` | `DataDW` |
+
+### Package 1 : copier dans le staging
+
+Schéma : Package 1 : trois conteneurs exécutés l'un après l'autre.
+
+Chaque table suit le même schéma en deux temps :
+
+| Étape | Composant | Action |
+|------:|-----------|--------|
+| 1 | Tâche d'exécution de requêtes SQL | `TRUNCATE TABLE …` vide la copie |
+| 2 | Tâche de flux de données | Recopie la table depuis `GestionDB` |
+
+### Package 2 : remplir l'entrepôt
+
+Schéma : Package 2 : vider, charger les dimensions, charger les ventes.
+
+Les trois dimensions sont indépendantes : elles peuvent se charger en parallèle. Les ventes attendent qu'elles soient toutes prêtes.
+
+### Les dimensions et la table de faits de l'entrepôt
+
+#### DimProduit : une clé numérique
+
+Schéma : DimProduit : P01 devient 1.
+
+```text
+dim_prod_key = (DT_NUMERIC,18,0) SUBSTRING(TRIM(prod_id), 2, 9)
+```
+
+`TRIM` retire les espaces, `SUBSTRING` saute la lettre, et `DT_NUMERIC` convertit le reste en nombre.
+
+#### DimRegion : trois tables en une
+
+Schéma : DimRegion : R02 et E02 deviennent 202.
+
+```sql
+SELECT DISTINCT c.reg_id, c.emp_id, v.emp_name, r.reg_name
+FROM dbo.Commande c
+JOIN dbo.Vendeur  v ON v.emp_id = c.emp_id
+JOIN dbo.Region   r ON r.reg_id = c.reg_id;
+```
+
+`DISTINCT` évite de créer deux fois le même couple région et vendeur. La clé réunit ensuite les deux codes :
+
+```text
+dim_region_key = (DT_NUMERIC,18,0) (SUBSTRING(TRIM(reg_id),2,9) + SUBSTRING(TRIM(emp_id),2,9))
+```
+
+#### DimTime : un calendrier
+
+Schéma : DimTime : le 5 janvier 2025 devient 20250105.
+
+Le composant **Trier** a l'option *Supprimer les lignes avec des valeurs de tri en double* : chaque date ne passe qu'une fois.
+
+> **À savoir :** dans la copie, `ord_date` est un texte. Il faut donc écrire `YEAR((DT_DBDATE)ord_date)` et non `YEAR(ord_date)`.
+
+#### FactVentes : relier le tout
+
+Schéma : FactVentes : les clés et le montant de la commande 2.
+
+| Étape | Composant | Configuration |
+|------:|-----------|---------------|
+| 1 | `Ventes Source` | Jointure de `Commande` et `LigneCommande` |
+| 2 | `DER Cles et Montant` | Les trois clés, et `quantity * unit_price` |
+| 3 | `Agrégation` | Regroupement par les trois clés, somme de la quantité et du montant |
+| 4 | `Destination OLE DB` | Écriture dans `FactVentes` |
+
+L'agrégation garantit une seule ligne par combinaison de date, produit et région. C'est ce qu'exige la clé primaire de `FactVentes`.
+
+### Le piège TRUNCATE
+
+Schéma : TRUNCATE est refusé sur une table référencée, DELETE fonctionne.
+
+### Vérifier les résultats
+
+Le script [`sql/99_verification.sql`](sql/99_verification.sql) compare l'entrepôt à la source :
+
+| Contrôle | Attendu | Obtenu | |
+|----------|---------|--------|---|
+| Tables du staging | 10, 10, 10, 10 et 20 lignes | Identique | ✅ |
+| `DimProduit`, `DimRegion`, `DimTime` | 10 lignes chacune | 10 lignes chacune | ✅ |
+| `FactVentes` | 20 lignes | 20 lignes | ✅ |
+| Quantité totale | 58 dans `GestionDB` | 58 dans `DataDW` | ✅ |
+| Montant total | 54 864 dans `GestionDB` | 54 864 dans `DataDW` | ✅ |
+
+## TP4 : Cube OLAP avec SSAS
+
+**L'idée :** un cube permet de croiser les ventes par produit, région et date en glissant des champs, sans écrire de jointure. C'est le dernier maillon de la chaîne : l'analyse.
+
+📄 [Rapport complet (PDF)](Rapport_TP4.pdf) · 🖼️ [Captures](captures/)
+
+### Vue d'ensemble
+
+Schéma : DataDW, projet Visual Studio, serveur Analysis Services, navigateur et SSMS.
+
+| Élément | Où | Contenu |
+|---|---|---|
+| Entrepôt `DataDW` | `.\SQLEXPRESS` | Les ventes, remplies au [TP3](../TP3_SSIS_DataWarehouse/README.md) |
+| Projet `VentesMultidimentionalProject` | Visual Studio | La description du cube |
+| Cube `Vente` | `localhost` (Analysis Services) | Les ventes prêtes à être explorées |
+
+### La source et ses tables
+
+La **source de données** dit où se trouve l'entrepôt. La **vue de source de données** dit quelles tables utiliser et comment elles sont reliées.
+
+![Les quatre tables et leurs trois relations dans le concepteur de cube](captures/DSV_4tables_3relations.png)
+
+La table de faits est en jaune. Les trois flèches viennent des clés étrangères créées au [TP1](../TP1_Modelisation_SQL/README.md#11-lentrepôt-datadw) : on retrouve le schéma en étoile.
+
+### Les dimensions et leurs hiérarchies
+
+Schéma : Dim Produit, Dim Region et Dim Time avec leurs hiérarchies.
+
+| Dimension | Hiérarchie | Niveaux |
+|-----------|------------|---------|
+| `Dim Produit` | *Categorie-Produit* | Category → Libelle |
+| `Dim Region` | *Region-Employe* | Region → Employee |
+| `Dim Time` | *Annee-Mois-Jour* | Year → Mois → Jour |
+
+### Le cube Vente
+
+Schéma : Le cube Vente : catégories, mois et régions, avec ses trois mesures.
+
+### Déployer, puis traiter
+
+Schéma : Déployer envoie la structure, traiter charge les données.
+
+### Les trois rapports
+
+Schéma : Montants par catégorie, et par région et mois.
+
+| Rapport | Question | Réponse | Données |
+|---------|----------|---------|---------|
+| **a** | Quelle catégorie rapporte le plus ? | L'informatique, avec 37 200 | [CSV](resultats/a_montant_par_categorie.csv) |
+| **b** | Quelle région, quel mois ? | Guelmim en mars, avec 16 800 | [CSV](resultats/b_montant_par_mois_region.csv) |
+| **c** | Quel est le détail de chaque vente ? | 20 lignes, de l'année jusqu'au produit | [CSV](resultats/c_montant_detail_complet.csv) |
+
+Le rapport **b** en MDX :
+
+```sql
+SELECT {[Measures].[Amount]} ON COLUMNS,
+       NON EMPTY [Dim Time].[Mois].[Mois].MEMBERS
+               * [Dim Region].[Region].[Region].MEMBERS ON ROWS
+FROM [Vente];
+```
+
+| Morceau | Ce qu'il fait |
+|---|---|
+| `ON COLUMNS` | Place le montant en colonne |
+| `*` | Croise chaque mois avec chaque région |
+| `NON EMPTY` | Masque les croisements sans vente |
+
+Les trois requêtes sont dans [`resultats/requetes_MDX.txt`](resultats/requetes_MDX.txt).
+
+### Le piège du compte de service
+
+Schéma : Échec avec un utilisateur Windows, réussite avec le compte de service.
+
+C'est l'erreur la plus instructive du TP : 22 messages rouges, mais une seule cause à corriger.
+
+### Vérifier les résultats
+
+Le script [`sql/02_resultats_attendus.sql`](sql/02_resultats_attendus.sql) calcule les mêmes rapports en SQL, directement sur l'entrepôt :
+
+| Contrôle | Lignes | Montant total | |
+|----------|-------:|--------------:|---|
+| `DataDW` en SQL | 20 | 54 864 | ✅ |
+| Rapport a | 3 | 54 864 | ✅ |
+| Rapport b | 10 | 54 864 | ✅ |
+| Rapport c | 20 | 54 864 | ✅ |

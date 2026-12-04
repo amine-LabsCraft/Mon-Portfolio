@@ -147,13 +147,15 @@ window.PORTFOLIO_ARCHITECTURES = {
     },
     "ssis-pipelines": {
         stages: [
-            { title: { fr: "Source", en: "Source" }, items: ["SQL Server", "T-SQL"], detail: { fr: "Base GestionDB sur SQL Server Express : produits, vendeurs, régions, commandes.", en: "GestionDB database on SQL Server Express: products, sellers, regions, orders." } },
-            { title: { fr: "Connexion", en: "Connection" }, items: ["ADO.NET"], detail: { fr: "Un gestionnaire de connexions de projet partagé par les 5 packages, authentification Windows.", en: "One project connection manager shared by the 5 packages, Windows authentication." } },
-            { title: { fr: "Transformations", en: "Transformations" }, items: ["SSIS"], detail: { fr: "Sort, Conditional Split, Aggregate et Merge Join dans les Data Flow.", en: "Sort, Conditional Split, Aggregate and Merge Join inside the Data Flows." } },
-            { title: { fr: "Sorties", en: "Outputs" }, items: ["Flat File", "Excel"], detail: { fr: "6 fichiers texte délimités et une feuille Excel.", en: "6 delimited text files and one Excel sheet." } }
+            { title: { fr: "Source", en: "Source" }, items: ["SQL Server"], detail: { fr: "GestionDB : produits, vendeurs, régions, commandes et lignes de commande.", en: "GestionDB: products, sellers, regions, orders and order lines." } },
+            { title: { fr: "Staging", en: "Staging" }, items: ["SSIS"], detail: { fr: "Un package copie les 5 tables dans une base de travail, GestionDBStaging.", en: "One package copies the 5 tables into a working database, GestionDBStaging." } },
+            { title: { fr: "Entrepôt", en: "Warehouse" }, items: ["SSIS", "SQL Server"], detail: { fr: "DataDW, schéma en étoile : 3 dimensions et une table de faits.", en: "DataDW, a star schema: 3 dimensions and one fact table." } },
+            { title: { fr: "Cube OLAP", en: "OLAP cube" }, items: ["SSAS"], detail: { fr: "Le cube Vente croise produit, région et temps, sans jointure à écrire.", en: "The Vente cube crosses product, region and time, with no joins to write." } },
+            { title: { fr: "Rapports", en: "Reports" }, items: ["MDX"], detail: { fr: "Trois rapports : par catégorie, par mois et région, et détail complet.", en: "Three reports: by category, by month and region, and full detail." } }
         ],
         bands: [
-            { title: { fr: "Conception", en: "Design" }, items: ["Visual Studio"], detail: { fr: "Projet SSIS en modèle de déploiement Project, cible SQL Server 2022.", en: "SSIS project using the Project deployment model, SQL Server 2022 target." } }
+            { title: { fr: "Extraits", en: "Extracts" }, items: ["ADO.NET", "Excel"], detail: { fr: "5 packages SSIS écrivent des fichiers texte et une feuille Excel depuis GestionDB.", en: "5 SSIS packages write text files and an Excel sheet from GestionDB." } },
+            { title: { fr: "Conception et contrôle", en: "Design and checks" }, items: ["Visual Studio", "T-SQL"], detail: { fr: "Projets SSIS et SSAS sous Visual Studio ; chaque résultat est recalculé en T-SQL.", en: "SSIS and SSAS projects in Visual Studio; every result is recomputed in T-SQL." } }
         ]
     },
     "olist-audit": {

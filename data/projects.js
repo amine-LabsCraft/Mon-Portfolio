@@ -632,55 +632,57 @@ window.PORTFOLIO_PROJECTS = [
     {
         id: "ssis-pipelines",
         group: "data",
-        title: "Microsoft SSIS Pipelines",
+        title: "SQL Server BI · SSIS & SSAS",
         source: "github",
         repo: "Microsoft_SSIS_Peplines",
         categories: ["data"],
         isNew: true,
-        updated: "2026-11-13",
-        kind: { fr: "ETL SQL Server avec SSIS", en: "SQL Server ETL with SSIS" },
+        updated: "2026-12-04",
+        kind: { fr: "Chaîne décisionnelle SQL Server", en: "End-to-end SQL Server BI" },
         tagline: {
-            fr: "Cinq packages SSIS qui lisent une base SQL Server et produisent des fichiers plats et un classeur Excel : extraction, tri, Conditional Split, Aggregate et deux Merge Join en chaîne.",
-            en: "Five SSIS packages that read a SQL Server database and produce flat files and an Excel workbook: extraction, sort, Conditional Split, Aggregate and two chained Merge Joins."
+            fr: "Une chaîne décisionnelle complète avec les outils Microsoft : modélisation en étoile, 7 packages SSIS, un entrepôt SQL Server et un cube OLAP SSAS interrogé en MDX.",
+            en: "A complete business intelligence chain with Microsoft tools: star schema modelling, 7 SSIS packages, a SQL Server data warehouse and an SSAS OLAP cube queried with MDX."
         },
         problem: {
-            fr: "Maîtriser l'ETL de l'écosystème Microsoft : à partir d'une base opérationnelle (produits, vendeurs, régions, commandes), produire des extraits triés, filtrés, agrégés et joints, en vérifiant chaque résultat contre une requête SQL.",
-            en: "Master ETL in the Microsoft ecosystem: from an operational database (products, sellers, regions, orders), produce sorted, filtered, aggregated and joined extracts, checking each result against a SQL query."
+            fr: "Une entreprise enregistre ses ventes dans une base de gestion. Comment savoir ce qui se vend, où et quand, sans ralentir cette base ni perdre une vente en route ?",
+            en: "A company records its sales in an operational database. How can it know what sells, where and when, without slowing that database down or losing a sale along the way?"
         },
         built: {
             fr: [
-                "Projet SSIS (Visual Studio, cible SQL Server 2022) en modèle de déploiement Project, avec un gestionnaire de connexions ADO.NET partagé par les 5 packages.",
-                "Package 01 : extraction de dbo.Produit vers un fichier délimité avec ligne d'en-tête.",
-                "Package 02 : Sort sur deux clés, catégorie croissante puis libellé décroissant.",
-                "Package 03 : Conditional Split qui écrit un fichier par catégorie (4, 3 et 3 lignes), avec TRIM pour contourner le remplissage des colonnes NCHAR.",
-                "Package 04 : Aggregate, GROUP BY catégorie et COUNT des produits.",
-                "Package 05 : 3 sources, 4 Sort et 2 Merge Join (emp_id puis reg_id) vers une feuille Excel : quelle région pour quel employé.",
-                "Script T-SQL qui recrée la base source à l'identique et script des résultats attendus pour valider chaque fichier produit."
+                "Modélisation : quatre besoins métier traduits en schémas en étoile et en flocon, puis deux bases créées en T-SQL, GestionDB et l'entrepôt DataDW.",
+                "Extraits SSIS : 5 packages (extraction, Sort, Conditional Split, Aggregate, Merge Join) vers des fichiers texte et Excel.",
+                "Staging : un package copie les 5 tables de GestionDB dans une base intermédiaire, pour ne pas solliciter la base de gestion.",
+                "Entrepôt : un package vide DataDW, charge 3 dimensions puis la table de faits ; il se relance sans créer de doublon.",
+                "Cube OLAP SSAS « Vente » : 3 dimensions avec leurs hiérarchies et 3 mesures, déployé puis traité sur Analysis Services.",
+                "Trois rapports MDX : montant par catégorie, par mois et région, et détail complet des ventes.",
+                "Contrôle à chaque étape : le montant total des ventes, recalculé en T-SQL, reste 54 864 de la base source jusqu'au cube (20 lignes de vente)."
             ],
             en: [
-                "SSIS project (Visual Studio, SQL Server 2022 target) using the Project deployment model, with one ADO.NET connection manager shared by the 5 packages.",
-                "Package 01: extracts dbo.Produit to a delimited file with a header row.",
-                "Package 02: Sort on two keys, category ascending then label descending.",
-                "Package 03: Conditional Split writing one file per category (4, 3 and 3 rows), with TRIM to work around NCHAR padding.",
-                "Package 04: Aggregate, GROUP BY category and COUNT of products.",
-                "Package 05: 3 sources, 4 Sorts and 2 Merge Joins (emp_id then reg_id) into an Excel sheet: which region for which employee.",
-                "T-SQL script that rebuilds the source database exactly, and an expected-results script to validate every output file."
+                "Modelling: four business needs turned into star and snowflake schemas, then two databases created in T-SQL, GestionDB and the DataDW warehouse.",
+                "SSIS extracts: 5 packages (extraction, Sort, Conditional Split, Aggregate, Merge Join) to text files and Excel.",
+                "Staging: one package copies the 5 GestionDB tables into an intermediate database, keeping load off the operational one.",
+                "Warehouse: one package empties DataDW, loads 3 dimensions and then the fact table; it can be re-run without creating duplicates.",
+                "\"Vente\" SSAS OLAP cube: 3 dimensions with their hierarchies and 3 measures, deployed then processed on Analysis Services.",
+                "Three MDX reports: amount by category, by month and region, and the full sales detail.",
+                "Checks at every step: the total sales amount, recomputed in T-SQL, stays 54,864 from the source database through to the cube (20 sales lines)."
             ]
         },
         metrics: [
-            { value: "5", label: { fr: "packages SSIS", en: "SSIS packages" } },
-            { value: "7", label: { fr: "fichiers produits", en: "output files" } },
-            { value: "2", label: { fr: "Merge Join en chaîne", en: "chained Merge Joins" } },
-            { value: "0", label: { fr: "écart avec le SQL attendu", en: "gaps vs. expected SQL" } }
+            { value: "7", label: { fr: "packages SSIS", en: "SSIS packages" } },
+            { value: "3", label: { fr: "dimensions dans le cube OLAP", en: "dimensions in the OLAP cube" } },
+            { value: "20/20", label: { fr: "lignes de vente retrouvées", en: "sales lines matched" } },
+            { value: "0", label: { fr: "écart entre la source et le cube", en: "gaps between source and cube" } }
         ],
-        stack: ["SSIS", "SQL Server", "T-SQL", "Visual Studio", "ADO.NET", "Excel"],
+        stack: ["SSIS", "SSAS", "SQL Server", "T-SQL", "MDX", "Visual Studio", "ADO.NET", "Excel"],
         images: [
-            { file: "01-vue-ensemble.webp", caption: { fr: "Vue d'ensemble : une source, cinq packages, sept fichiers", en: "Overview: one source, five packages, seven files" } },
-            { file: "02-merge-join-excel.webp", caption: { fr: "Package 05 : deux Merge Join en chaîne vers Excel", en: "Package 05: two chained Merge Joins into Excel" } },
-            { file: "03-conditional-split.webp", caption: { fr: "Package 03 : un fichier par catégorie avec Conditional Split", en: "Package 03: one file per category with Conditional Split" } },
-            { file: "04-piege-nchar.webp", caption: { fr: "Le piège NCHAR : pourquoi TRIM est obligatoire", en: "The NCHAR trap: why TRIM is required" } },
-            { file: "05-schema-gestiondb.webp", caption: { fr: "Base source GestionDB : 5 tables, 4 clés étrangères", en: "GestionDB source database: 5 tables, 4 foreign keys" } },
-            { file: "06-tri-deux-cles.webp", caption: { fr: "Package 02 : tri sur deux clés, avant et après", en: "Package 02: two-key sort, before and after" } }
+            { file: "01-chaine-complete.webp", caption: { fr: "La chaîne complète : base de gestion, staging, entrepôt, cube et rapports", en: "The full chain: operational database, staging, warehouse, cube and reports" } },
+            { file: "02-schema-etoile.webp", caption: { fr: "L'entrepôt DataDW : un schéma en étoile à 3 dimensions", en: "The DataDW warehouse: a star schema with 3 dimensions" } },
+            { file: "03-remplir-entrepot.webp", caption: { fr: "SSIS : vider l'entrepôt, charger les dimensions, puis les ventes", en: "SSIS: empty the warehouse, load the dimensions, then the sales" } },
+            { file: "04-cube-vente.webp", caption: { fr: "Le cube OLAP Vente : catégorie, mois et région", en: "The Vente OLAP cube: category, month and region" } },
+            { file: "05-ventes-2025.webp", caption: { fr: "Résultat : les ventes 2025 par mois et par catégorie", en: "Result: 2025 sales by month and category" } },
+            { file: "06-navigateur-cube.webp", caption: { fr: "Le rapport détaillé dans le navigateur du cube, sous Visual Studio", en: "The detailed report in the cube browser, in Visual Studio" } },
+            { file: "07-merge-join-excel.webp", caption: { fr: "Extraits SSIS : deux Merge Join en chaîne vers Excel", en: "SSIS extracts: two chained Merge Joins into Excel" } },
+            { file: "08-piege-nchar.webp", caption: { fr: "Le piège NCHAR : pourquoi TRIM est obligatoire", en: "The NCHAR trap: why TRIM is required" } }
         ]
     },
     {
