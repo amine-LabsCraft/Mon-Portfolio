@@ -24,8 +24,9 @@ Contact : amineaitalioff.pro@gmail.com · +212 645 240 352 · LinkedIn amine-dat
 ## Activités à l'ENSA
 - Hackathons, clubs de robotique et de programmation, ateliers sur l'IA et la cybersécurité, football et basketball.
 
-## Langues
+## Langues (languages spoken)
 Arabe (langue maternelle), français (C1, courant), anglais (B1).
+In English: Arabic (native), French (C1, fluent), English (B1).
 
-## Centres d'intérêt
+## Centres d'intérêt (hobbies and interests)
 Sport et activité physique (endurance, esprit d'équipe, discipline), intégration parascolaire (ouverture d'esprit, adaptabilité), veille technologique en IA et high-tech.

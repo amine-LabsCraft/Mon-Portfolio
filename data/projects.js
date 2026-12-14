@@ -17,8 +17,8 @@ window.PORTFOLIO_PROJECTS = [
         updated: "2026-11-16",
         kind: { fr: "DataOps : CI/CD Jenkins et Data Canary sur AWS", en: "DataOps: Jenkins CI/CD and a Data Canary on AWS" },
         tagline: {
-            fr: "Un pipeline Medallion complet pour une centrale solaire (Spark, dbt, Airflow, Grafana) : avant chaque mise en production, Jenkins rejoue l'ancienne et la nouvelle version sur les mêmes données et bloque si les chiffres ont bougé sans raison.",
-            en: "A complete Medallion pipeline for a solar plant (Spark, dbt, Airflow, Grafana): before every release, Jenkins replays the old and new versions on the same data and blocks if the numbers moved for no reason."
+            fr: "Un pipeline Medallion complet pour une centrale solaire (Spark, dbt, Airflow, Grafana) : avant chaque mise en production, Jenkins rejoue l'ancienne et la nouvelle version sur les mêmes données et bloque si les chiffres ont bougé sans raison, puis Terraform déploie sur AWS.",
+            en: "A complete Medallion pipeline for a solar plant (Spark, dbt, Airflow, Grafana): before every release, Jenkins replays the old and new versions on the same data and blocks if the numbers moved for no reason, then Terraform deploys to AWS."
         },
         problem: {
             fr: "Dans une centrale solaire du désert, la poussière fait perdre de l'énergie et des dirhams : il faut savoir chaque jour quels panneaux nettoyer, sans confondre saleté et panne. Et quand le code du pipeline change, les tests unitaires ne voient pas un chiffre gonflé de 1 % : il fallait tester les données elles-mêmes avant de déployer.",
@@ -545,7 +545,10 @@ window.PORTFOLIO_PROJECTS = [
             { value: "8", label: { fr: "tours maximum par défaut", en: "rounds max by default" } }
         ],
         stack: ["Python", "Claude Code", "Codex CLI", "JSON"],
-        images: []
+        images: [
+            { file: "01-tour-chef.webp", caption: { fr: "Un vrai run : Claude (chef) inspecte le dossier et écrit le prompt, puis ChatGPT (exécutant) crée les fichiers", en: "A real run: Claude (lead) inspects the folder and writes the prompt, then ChatGPT (worker) creates the files" } },
+            { file: "02-verification-done.webp", caption: { fr: "Le chef relit les fichiers, relance les tests lui-même, puis déclare le travail terminé", en: "The lead reads the files, reruns the tests itself, then declares the work done" } }
+        ]
     },
     {
         id: "terraform-azure",

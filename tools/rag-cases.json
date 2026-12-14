@@ -45,7 +45,7 @@
   { "q": "subtitles generation", "expect": ["streaming-subtitle"] },
   { "q": "Synapse dedicated pool", "expect": ["synapse-lakehouse"] },
   { "q": "Excel analysis with local LLM", "expect": ["insightlens"] },
-  { "q": "What's his experience with PostgreSQL?", "expect": ["lakebase", "ai-data-agent", "walmart-lakehouse", "walmart-streaming-flow"] },
+  { "q": "What's his experience with PostgreSQL?", "expect": ["lakebase", "ai-data-agent", "walmart-lakehouse", "walmart-streaming-flow", "aws-jenkins-pipeline"] },
   { "q": "Has he migrated infrastructure from AWS to Azure?", "expect": ["terraform-azure"] },
   { "q": "Who supervised his N+ONE internship?", "expect": ["url:experience.html?id=n-one"] },
   { "q": "Quel modèle LLM a été retenu pendant le stage N+ONE ?", "expect": ["url:experience.html?id=n-one"] },
