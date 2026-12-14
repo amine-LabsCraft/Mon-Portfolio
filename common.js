@@ -18,27 +18,50 @@
         header?.classList.toggle("scrolled", window.scrollY > 12);
         const max = document.documentElement.scrollHeight - window.innerHeight;
         if (progress) progress.style.transform = `scaleX(${max > 0 ? window.scrollY / max : 0})`;
-        if (toTop) toTop.classList.toggle("visible", window.scrollY > window.innerHeight);
+        if (toTop) {
+            const visible = window.scrollY > window.innerHeight;
+            toTop.classList.toggle("visible", visible);
+            toTop.inert = !visible;
+        }
     }
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
-    toTop?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+    toTop?.addEventListener("click", () => {
+        document.querySelector(".brand")?.focus({ preventScroll: true });
+        window.scrollTo({ top: 0 });
+    });
 
     const menuToggle = document.querySelector(".menu-toggle");
     const navLinks = document.querySelector(".nav-links");
-    function closeMenu() {
-        menuToggle?.setAttribute("aria-expanded", "false");
-        navLinks?.classList.remove("open");
-        document.body.classList.remove("menu-open");
-    }
-    menuToggle?.addEventListener("click", () => {
-        const open = menuToggle.getAttribute("aria-expanded") !== "true";
+    function setMenu(open) {
+        if (!menuToggle) return;
         menuToggle.setAttribute("aria-expanded", String(open));
+        menuToggle.dataset.i18nAttr = "aria-label:" + (open ? "menu.close" : "menu.open");
+        menuToggle.setAttribute("aria-label", window.i18n.t(open ? "menu.close" : "menu.open"));
         navLinks.classList.toggle("open", open);
         document.body.classList.toggle("menu-open", open);
+    }
+    function closeMenu() {
+        if (navLinks?.classList.contains("open")) setMenu(false);
+    }
+    menuToggle?.addEventListener("click", () => {
+        setMenu(menuToggle.getAttribute("aria-expanded") !== "true");
     });
-    navLinks?.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMenu));
-    document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeMenu(); });
+    if (menuToggle) {
+        document.addEventListener("click", event => {
+            if (!event.target.closest(".menu-toggle, .nav-links .nav-tools")) closeMenu();
+        });
+        document.addEventListener("focusin", event => {
+            if (!header.contains(event.target)) closeMenu();
+        });
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && navLinks.classList.contains("open")) {
+                closeMenu();
+                menuToggle.focus();
+            }
+        });
+        matchMedia("(max-width: 900px)").addEventListener("change", closeMenu);
+    }
 
     const year = document.querySelector("#current-year");
     if (year) year.textContent = new Date().getFullYear();

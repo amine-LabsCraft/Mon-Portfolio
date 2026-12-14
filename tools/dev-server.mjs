@@ -22,7 +22,7 @@ if (envFile && fs.existsSync(envFile)) {
 console.log(`Clés chargées : GROQ ${process.env.GROQ_API_KEY ? "oui" : "non"}, NVIDIA ${process.env.NVIDIA ? "oui" : "non"}, OPENROUTER ${process.env.OPENROUTER_API_KEY ? "oui" : "non"}, COHERE ${process.env.COHERE_API_KEY ? "oui" : "non"}`);
 
 const { default: ask } = await import("../netlify/functions/ask/ask.mjs");
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".pdf": "application/pdf", ".json": "application/json" };
+const TYPES = { ".woff2": "font/woff2", ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".pdf": "application/pdf", ".json": "application/json" };
 
 http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);

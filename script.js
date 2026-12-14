@@ -6,10 +6,41 @@ const certificates = window.PORTFOLIO_CERTIFICATES;
 
 const GITHUB_USER = "amine-LabsCraft";
 
+/* Les courbes passent derrière le portrait et restent statiques. */
+const wave = document.querySelector(".data-wave");
+for (let i = 0; i < 32; i++) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", `M0 ${245 + i * 4}
+        C165 ${420 - i * 8} 212 ${25 + i * 6} 446 218
+        S720 ${-80 + i * 15} 1000 ${185 - i * 4}`);
+    wave.append(path);
+}
+document.querySelector("#stat-projects").textContent = projects.length;
+document.querySelector("#stat-repos").textContent = new Set(projects.map(p => p.repo).filter(Boolean)).size;
+
 /* ---------- Projets ---------- */
 
-let projectFilter = "all";
+let projectFilter = new URLSearchParams(location.search).get("projects") === "all" ? "all" : "selection";
 let projectQuery = "";
+const covers = {
+    "aws-jenkins-pipeline": "04-dashboard-grafana.webp",
+    "ai-data-agent": "04-sql-agent.webp",
+    stageensa: "01-dossier-etudiant.webp"
+};
+const selection = Object.keys(covers).map(id => projects.find(p => p.id === id)).filter(Boolean);
+
+function selectedCard(project) {
+    const cover = project.images.find(img => img.file === covers[project.id]) || project.images[0];
+    return `<article class="card">
+        ${cover ? `<div class="card-media"><img loading="lazy" src="images/projects/${project.id}/${encodeURIComponent(cover.file)}" alt=""></div>` : ""}
+        <div class="card-body">
+            <p class="case-kind">${t(`group.${project.group}`)}</p>
+            <h3><a class="stretched" href="${projectUrl(project)}">${escapeHtml(projectTitle(project))}</a></h3>
+            <p>${t(`projects.preview.${project.id}`)}</p>
+            <div class="case-actions"><span class="read-more">${t("projects.open")}</span>${codeLink(project)}</div>
+        </div>
+    </article>`;
+}
 
 function projectUrl(project) {
     return `project.html?id=${encodeURIComponent(project.id)}`;
@@ -58,62 +89,92 @@ function projectCard(project) {
         </article>`;
 }
 
+function normalizeSearch(text) {
+    return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+}
+
 function matchesQuery(project) {
     if (!projectQuery) return true;
     const arch = window.PORTFOLIO_ARCHITECTURES?.[project.id];
-    const haystack = [
+    const haystack = normalizeSearch([
         project.title, project.titleEn, pick(project.kind), pick(project.tagline), project.stack.join(" "),
         arch ? JSON.stringify(arch.stages.map((s) => [s.items, s.branches?.map((b) => b.items)])) : ""
-    ].join(" ").toLowerCase();
+    ].join(" "));
     return projectQuery.split(/\s+/).every((word) => haystack.includes(word));
 }
 
-function renderProjectFilters() {
-    const options = ["all", ...GROUP_ORDER];
-    document.querySelector("#project-filters").innerHTML = options.map((g) => {
-        const n = g === "all" ? projects.length : projects.filter((p) => p.group === g).length;
-        return `<button type="button" class="chip${g === projectFilter ? " active" : ""}" data-filter="${g}" aria-pressed="${g === projectFilter}">${g === "all" ? t("projects.all") : t(`group.${g}`)} <span>${n}</span></button>`;
+function updateFilters(container, options, current, label, count) {
+    const focus = container.contains(document.activeElement);
+    container.innerHTML = options.map((key) => {
+        const selected = key === current;
+        return `<button type="button" class="chip${selected ? " active" : ""}" data-filter="${key}" aria-pressed="${selected}">${label(key)} <span>${count(key)}</span></button>`;
     }).join("");
+    if (focus) container.querySelector(".active").focus({ preventScroll: true });
 }
 
 function renderProjects() {
-    const visible = projects.filter((p) => (projectFilter === "all" || p.group === projectFilter) && matchesQuery(p));
-    document.querySelector("#project-groups").innerHTML = GROUP_ORDER.map((group) => {
-        const list = visible.filter((p) => p.group === group);
-        if (!list.length) return "";
-        const featured = list.filter((p) => p.featured);
-        const others = list.filter((p) => !p.featured);
-        return `
-            <section class="project-group" aria-labelledby="group-${group}">
-                <header class="group-head">
-                    <h3 id="group-${group}">${t(`group.${group}`)} <span>${list.length}</span></h3>
-                    <p>${t(`group.${group}.lead`)}</p>
-                </header>
-                ${featured.length ? `<div class="case-list">${featured.map(featuredCard).join("")}</div>` : ""}
-                ${others.length ? `<div class="project-grid">${others.map(projectCard).join("")}</div>` : ""}
-            </section>`;
-    }).join("");
+    const matches = projects.filter(matchesQuery);
+    const byGroup = key => key === "selection" ? selection : key === "all" ? matches : matches.filter(p => p.group === key);
+    const visible = byGroup(projectFilter);
+    document.querySelector("#project-groups").innerHTML = projectFilter === "selection"
+        ? `<div class="project-grid highlights">${selection.map(selectedCard).join("")}</div>`
+        : GROUP_ORDER.map((group) => {
+            const list = visible.filter((p) => p.group === group);
+            if (!list.length) return "";
+            const featured = list.filter((p) => p.featured);
+            const others = list.filter((p) => !p.featured);
+            return `
+                <section class="project-group" aria-labelledby="group-${group}">
+                    <header class="group-head">
+                        <h3 id="group-${group}">${t(`group.${group}`)} <span>${list.length}</span></h3>
+                        <p>${t(`group.${group}.lead`)}</p>
+                    </header>
+                    ${featured.length ? `<div class="case-list">${featured.map(featuredCard).join("")}</div>` : ""}
+                    ${others.length ? `<div class="project-grid">${others.map(projectCard).join("")}</div>` : ""}
+                </section>`;
+        }).join("");
     document.querySelector("#projects-empty").hidden = visible.length > 0;
-    renderProjectFilters();
+    document.querySelector("#project-results").textContent = t("projects.results", { n: visible.length });
+    updateFilters(document.querySelector("#project-filters"), ["selection", "all", ...GROUP_ORDER], projectFilter,
+        key => t(GROUP_ORDER.includes(key) ? `group.${key}` : `projects.${key}`), key => byGroup(key).length);
 }
 
 document.querySelector("#project-filters").addEventListener("click", (event) => {
     const chip = event.target.closest("[data-filter]");
     if (!chip) return;
     projectFilter = chip.dataset.filter;
+    if (projectFilter === "selection") {
+        projectSearch.value = "";
+        projectQuery = "";
+    }
     renderProjects();
 });
 
 const projectSearch = document.querySelector("#project-search");
 projectSearch.addEventListener("input", () => {
-    projectQuery = projectSearch.value.trim().toLowerCase();
+    projectQuery = normalizeSearch(projectSearch.value.trim());
+    if (projectQuery && projectFilter === "selection") projectFilter = "all";
     renderProjects();
+});
+
+function showAllProjects() {
+    projectFilter = "all";
+    projectSearch.value = "";
+    projectQuery = "";
+    renderProjects();
+}
+document.querySelector('.stats a[href="#projets"]').addEventListener("click", showAllProjects);
+document.querySelector("#clear-projects").addEventListener("click", () => {
+    showAllProjects();
+    projectSearch.focus();
 });
 
 /* « / » place le curseur dans la recherche de projets, comme sur beaucoup d'outils de développeurs. */
 document.addEventListener("keydown", (event) => {
-    if (event.key !== "/" || event.target.closest("input, textarea")) return;
+    if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey ||
+        event.target.closest("input, textarea, [contenteditable]") || document.querySelector("dialog[open], .ai-open")) return;
     event.preventDefault();
+    window.portfolio.closeMenu();
     projectSearch.focus();
     projectSearch.scrollIntoView({ block: "center" });
 });
@@ -169,13 +230,6 @@ function certCard(cert, index) {
         </button>`;
 }
 
-function renderCertFilters() {
-    document.querySelector("#cert-filters").innerHTML = certCategories.map((c) => {
-        const n = c === "all" ? certificates.length : certificates.filter((x) => x.category === c).length;
-        return `<button type="button" class="chip${c === certFilter ? " active" : ""}" data-filter="${c}" aria-pressed="${c === certFilter}">${c === "all" ? t("projects.all") : t(`certcat.${c}`)} <span>${n}</span></button>`;
-    }).join("");
-}
-
 function renderCertificates() {
     const filtered = certificates
         .filter((c) => certFilter === "all" || c.category === certFilter)
@@ -186,7 +240,10 @@ function renderCertificates() {
     const toggle = document.querySelector("#cert-toggle");
     toggle.hidden = !collapsible;
     toggle.textContent = certsExpanded ? t("certs.less") : t("certs.more", { n: filtered.length });
-    renderCertFilters();
+    toggle.setAttribute("aria-expanded", String(certsExpanded));
+    updateFilters(document.querySelector("#cert-filters"), certCategories, certFilter,
+        c => c === "all" ? t("projects.all") : t(`certcat.${c}`),
+        c => c === "all" ? certificates.length : certificates.filter(x => x.category === c).length);
 }
 
 document.querySelector("#cert-filters").addEventListener("click", (event) => {
@@ -321,15 +378,21 @@ contactForm.addEventListener("submit", async (event) => {
 /* ---------- Navigation active ---------- */
 
 const navAnchors = [...document.querySelectorAll(".nav-links a[href^='#']")];
-if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
-            navAnchors.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#${entry.target.id}`));
-        });
-    }, { rootMargin: "-40% 0px -55%" });
-    navAnchors.map((a) => document.querySelector(a.getAttribute("href"))).filter(Boolean).forEach((s) => observer.observe(s));
+const sections = navAnchors.map(link => document.querySelector(link.hash));
+let activeSection = -1;
+function updateSection() {
+    const current = sections.findLastIndex(section => section.getBoundingClientRect().top <= 110);
+    if (current === activeSection) return;
+    activeSection = current;
+    navAnchors.forEach((link, index) => {
+        link.classList.toggle("active", index === current);
+        if (index === current) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+    });
 }
+window.addEventListener("scroll", updateSection, { passive: true });
+window.addEventListener("resize", updateSection);
+updateSection();
 
 /* ---------- Démarrage ---------- */
 

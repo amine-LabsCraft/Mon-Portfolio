@@ -17,7 +17,7 @@
     const save = () => { try { sessionStorage.setItem(STORE_KEY, JSON.stringify(messages.slice(-20))); } catch (_) { /* rien */ } };
 
     document.body.insertAdjacentHTML("beforeend", `
-        <button class="ai-launcher" type="button" aria-expanded="false" aria-controls="ai-panel">
+        <button class="ai-launcher" type="button" aria-expanded="false" aria-controls="ai-panel" data-i18n-attr="title:ai.open">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
             <span data-i18n="ai.open">Demander à l'IA</span>
         </button>
@@ -45,6 +45,28 @@
     const form = document.querySelector("#ai-form");
     const input = document.querySelector("#ai-input");
     let busy = false;
+
+    // À faible largeur, l'assistant reste dans la barre de navigation pour libérer la lecture.
+    const compact = matchMedia("(max-width: 1320px)");
+    const menu = matchMedia("(max-width: 900px)");
+    const fullscreen = matchMedia("(max-width: 600px)");
+    function placeLauncher() {
+        const toggle = document.querySelector(".menu-toggle");
+        if (!compact.matches) panel.before(launcher);
+        else if (menu.matches && toggle) toggle.before(launcher);
+        else document.querySelector(".nav-tools").append(launcher);
+    }
+    placeLauncher();
+    compact.addEventListener("change", placeLauncher);
+    menu.addEventListener("change", placeLauncher);
+
+    function syncPanel() {
+        const modal = !panel.hidden && fullscreen.matches;
+        panel.setAttribute("aria-modal", String(modal));
+        document.body.classList.toggle("ai-fullscreen", modal);
+        document.querySelectorAll(".site-header, main, .footer, .skip-link").forEach(el => { el.inert = modal; });
+    }
+    fullscreen.addEventListener("change", syncPanel);
 
     /* Mise en forme minimale et sûre : le texte est échappé avant tout balisage. */
     function format(text, sources) {
@@ -98,9 +120,11 @@
     }
 
     function open(state) {
+        window.portfolio.closeMenu();
         panel.hidden = !state;
         launcher.setAttribute("aria-expanded", String(state));
         document.body.classList.toggle("ai-open", state);
+        syncPanel();
         if (state) { render(); input.focus(); } else { launcher.focus(); }
     }
 
