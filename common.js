@@ -85,7 +85,7 @@
         "sql server": "microsoft-sql-server", "sql server 2022": "microsoft-sql-server", "sql server express": "microsoft-sql-server",
         "ssis": "microsoft-sql-server", "ssas": "microsoft-sql-server", "mdx": "microsoft-sql-server", "t-sql": "microsoft-sql-server", "visual studio": "visual-studio",
         "excel": "microsoft-excel", "ado.net": "microsoft",
-        "jenkins": "jenkins", "aws s3": "aws", "s3": "aws", "ecr": "aws", "amazon ecr": "aws", "emr serverless": "aws",
+        "jenkins": "jenkins", "spring boot": "spring-icon", "spring": "spring-icon", "playwright": "playwright", "vitest": "vitest", "nvidia nim": "nvidia", "claude code": "claude-icon", "codex cli": "openai-icon", "aws s3": "aws", "s3": "aws", "ecr": "aws", "amazon ecr": "aws", "emr serverless": "aws",
         "iam": "aws", "mwaa": "aws", "sqlalchemy": "python", "ruff": "python"
     };
 

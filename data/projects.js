@@ -504,6 +504,50 @@ window.PORTFOLIO_PROJECTS = [
         images: []
     },
     {
+        id: "pingpong-ai",
+        group: "ai",
+        title: "Ping-pong Claude ⇄ ChatGPT",
+        source: "github",
+        repo: "PingPong-GPT-CLAUDE",
+        categories: ["ai"],
+        isNew: true,
+        updated: "2026-12-14",
+        kind: { fr: "Orchestration d'agents IA", en: "AI agent orchestration" },
+        tagline: {
+            fr: "Un orchestrateur Python qui fait collaborer Claude et ChatGPT : l'un écrit les consignes et vérifie, l'autre code, en boucle jusqu'à ce que le travail soit fini.",
+            en: "A Python orchestrator that makes Claude and ChatGPT work together: one writes the instructions and checks, the other codes, in a loop until the work is done."
+        },
+        problem: {
+            fr: "Un agent de code seul se croit souvent fini trop tôt. Un second agent qui relit et relance le travail rattrape ces oublis, à condition de ne pas jouer l'intermédiaire à la main.",
+            en: "A coding agent working alone often thinks it is done too early. A second agent that reviews and restarts the work catches what was missed, as long as nobody has to relay messages by hand."
+        },
+        built: {
+            fr: [
+                "Deux rôles : le chef écrit le prompt et vérifie réellement le travail, l'exécutant modifie les fichiers et rend un rapport. Claude ou ChatGPT peut tenir chaque rôle.",
+                "Pilotage des CLI officielles, claude -p et codex exec, avec les abonnements Claude et ChatGPT : aucune clé API.",
+                "Réponses du chef lues grâce à des marqueurs (STATUT, PROMPT), avec une demande de reformulation si le format n'est pas respecté.",
+                "Reprise après Ctrl+C ou limite d'usage (--resume), arrêt propre par stop.txt et remarques ajoutées en cours de route par note.txt.",
+                "Mode safe par défaut : le chef ne modifie aucun fichier et Claude ne lance que les commandes de test autorisées.",
+                "Journal complet de chaque run et prompts modifiables dans un dossier prompts/."
+            ],
+            en: [
+                "Two roles: the lead writes the prompt and actually checks the work, the worker edits the files and reports back. Claude or ChatGPT can take either role.",
+                "Drives the official CLIs, claude -p and codex exec, with Claude and ChatGPT subscriptions: no API key.",
+                "The lead's replies are parsed through markers (STATUS, PROMPT), with a reformat request when the format is not followed.",
+                "Resume after Ctrl+C or a usage limit (--resume), clean stop through stop.txt and mid-run remarks through note.txt.",
+                "Safe mode by default: the lead never edits files and Claude only runs allowed test commands.",
+                "Full log of every run and editable prompts in a prompts/ folder."
+            ]
+        },
+        metrics: [
+            { value: "2", label: { fr: "agents, rôles interchangeables", en: "agents, swappable roles" } },
+            { value: "0", label: { fr: "clé API", en: "API keys" } },
+            { value: "8", label: { fr: "tours maximum par défaut", en: "rounds max by default" } }
+        ],
+        stack: ["Python", "Claude Code", "Codex CLI", "JSON"],
+        images: []
+    },
+    {
         id: "terraform-azure",
         group: "data",
         title: "AWS → Azure en Terraform",
@@ -1031,6 +1075,62 @@ window.PORTFOLIO_PROJECTS = [
         metrics: [],
         stack: ["Python", "AI agents"],
         images: []
+    },
+    {
+        id: "stageensa",
+        group: "software",
+        featured: true,
+        title: "StageENSA",
+        source: "github",
+        repo: "Gestion_Stage_JEE_",
+        categories: ["apps", "ai"],
+        isNew: true,
+        updated: "2026-12-14",
+        kind: { fr: "Application web Java (JEE)", en: "Java web application (JEE)" },
+        tagline: {
+            fr: "Une plateforme web qui suit chaque stage et PFE de l'ENSA Khouribga, de l'offre au procès-verbal de soutenance, avec un assistant IA qui répond à partir du règlement.",
+            en: "A web platform that follows every internship and final-year project at ENSA Khouribga, from the job offer to the defence minutes, with an AI assistant that answers from the rules."
+        },
+        problem: {
+            fr: "Un stage passe par l'étudiant, l'entreprise, la coordination et un jury. Sans outil commun, tout circule par courriel et tableur : places réservées deux fois, conventions perdues, salles de soutenance en conflit.",
+            en: "An internship goes through the student, the company, the coordinators and a jury. Without a shared tool, everything moves by email and spreadsheet: places booked twice, lost agreements, clashing defence rooms."
+        },
+        built: {
+            fr: [
+                "Quatre espaces (étudiant, entreprise, enseignant, coordination) sur une API Spring Boot 3.5 en Java 21 et une interface React 19 en TypeScript strict.",
+                "Tout le parcours : offres validées par filière, candidatures plafonnées à 5, convention générée en PDF, suivi des rapports, jury, notes et procès-verbal.",
+                "Confirmation d'un stage dans une seule transaction MySQL avec verrous ordonnés : deux clics simultanés ne créent jamais deux conventions.",
+                "Planification des soutenances sans double réservation de salle ni de juré, note finale calculée en BigDecimal (60 % jury, 40 % tuteur).",
+                "Contrôle d'accès par rôle puis par périmètre dans les services : un coordinateur ne voit que ses filières, une entreprise que ses offres.",
+                "Assistant « Passage » : un processus Python interroge un index Chroma et NVIDIA NIM pour répondre au règlement, avec ses sources, sans accès aux données personnelles.",
+                "73 tests backend sur MySQL réel, 18 tests Vitest et 30 tests Playwright, dont un contrôle d'accessibilité WCAG 2.1 AA avec axe."
+            ],
+            en: [
+                "Four workspaces (student, company, teacher, coordination) on a Spring Boot 3.5 API in Java 21 and a React 19 interface in strict TypeScript.",
+                "The whole journey: offers approved per programme, applications capped at 5, agreement generated as a PDF, progress reports, jury, grades and minutes.",
+                "Confirming an internship runs in a single MySQL transaction with ordered locks: two simultaneous clicks never create two agreements.",
+                "Defence scheduling with no double booking of rooms or jurors, final grade computed in BigDecimal (60% jury, 40% company tutor).",
+                "Role-based access, then scope checks in the services: a coordinator only sees their programmes, a company only its offers.",
+                "\"Passage\" assistant: a Python process queries a Chroma index and NVIDIA NIM to answer from the rules, with its sources, without access to personal data.",
+                "73 backend tests on a real MySQL database, 18 Vitest tests and 30 Playwright tests, including a WCAG 2.1 AA accessibility check with axe."
+            ]
+        },
+        metrics: [
+            { value: "4", label: { fr: "profils, un seul dossier partagé", en: "roles, one shared file" } },
+            { value: "38", label: { fr: "tables MySQL", en: "MySQL tables" } },
+            { value: "48", label: { fr: "règles métier reliées au code", en: "business rules traced to code" } },
+            { value: "120+", label: { fr: "tests automatisés", en: "automated tests" } }
+        ],
+        stack: ["Java", "Spring Boot", "React", "TypeScript", "MySQL", "Flyway", "Docker", "Playwright", "Vitest", "Python", "Chroma", "NVIDIA NIM"],
+        images: [
+            { file: "01-dossier-etudiant.webp", caption: { fr: "Espace étudiant : le dossier, son parcours PFE et les propositions à confirmer", en: "Student space: the file, its project timeline and the offers to confirm" } },
+            { file: "02-pilotage.webp", caption: { fr: "Coordination : dossiers à traiter, placement par filière et charge des encadrants", en: "Coordination: files to handle, placement per programme and supervisor workload" } },
+            { file: "03-soutenances.webp", caption: { fr: "Soutenances : jurys et créneaux planifiés sans double réservation", en: "Defences: juries and time slots scheduled without double booking" } },
+            { file: "04-proces-verbal.webp", caption: { fr: "Procès-verbal : notes du jury, rectification et validation", en: "Minutes: jury grades, corrections and approval" } },
+            { file: "05-catalogue.webp", caption: { fr: "Catalogue des offres ouvertes à la filière de l'étudiant", en: "Catalogue of offers open to the student's programme" } },
+            { file: "06-confirmation.webp", caption: { fr: "Confirmer un stage annule les autres propositions acceptées", en: "Confirming an internship cancels the other accepted offers" } },
+            { file: "07-convention.webp", caption: { fr: "Entreprise : compléter la convention avant validation", en: "Company: completing the agreement before approval" } }
+        ]
     },
     {
         id: "perfume-vmax",

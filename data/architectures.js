@@ -309,6 +309,27 @@ window.PORTFOLIO_ARCHITECTURES = {
         ],
         bands: []
     },
+    "stageensa": {
+        stages: [
+            { title: { fr: "Interface", en: "Interface" }, items: ["React", "TypeScript"], detail: { fr: "Un espace par profil : étudiant, entreprise, enseignant, coordination.", en: "One space per role: student, company, teacher, coordination." } },
+            { title: { fr: "API", en: "API" }, items: ["Spring Boot", "Java"], detail: { fr: "Sécurité par session, services transactionnels, PDF et tâches planifiées.", en: "Session security, transactional services, PDFs and scheduled jobs." } },
+            { title: { fr: "Données", en: "Data" }, items: ["MySQL", "Flyway"], detail: { fr: "38 tables dont les contraintes protègent les règles en accès concurrent.", en: "38 tables whose constraints protect the rules under concurrent access." } }
+        ],
+        bands: [
+            { title: { fr: "Assistant Passage", en: "Passage assistant" }, items: ["Python", "Chroma", "NVIDIA NIM"], detail: { fr: "Réponses tirées du règlement de l'école, avec leurs sources.", en: "Answers drawn from the school's rules, with their sources." } },
+            { title: { fr: "Tests et environnement", en: "Tests and environment" }, items: ["Playwright", "Vitest", "Docker"], detail: { fr: "MySQL et Mailpit dans Docker, tests sur base réelle et parcours navigateur.", en: "MySQL and Mailpit in Docker, tests on a real database and browser journeys." } }
+        ]
+    },
+    "pingpong-ai": {
+        stages: [
+            { title: { fr: "Chef", en: "Lead" }, items: ["Claude Code"], detail: { fr: "Écrit le prompt, vérifie le travail, décide CONTINUE ou DONE.", en: "Writes the prompt, checks the work, decides CONTINUE or DONE." } },
+            { title: { fr: "Orchestrateur", en: "Orchestrator" }, items: ["Python"], detail: { fr: "Transmet les messages, garde l'état et le journal, gère la reprise.", en: "Relays messages, keeps state and log, handles resuming." } },
+            { title: { fr: "Exécutant", en: "Worker" }, items: ["Codex CLI"], detail: { fr: "Modifie le dossier de travail et rend un rapport.", en: "Edits the working folder and reports back." } }
+        ],
+        bands: [
+            { title: { fr: "Réglages", en: "Settings" }, items: ["JSON"], detail: { fr: "pingpong.json et prompts modifiables ; rôles inversables.", en: "pingpong.json and editable prompts; roles can be swapped." } }
+        ]
+    },
     "medischool": {
         stages: [
             { title: { fr: "Interface", en: "Interface" }, items: ["Jinja", "HTML"], detail: { fr: "Tableau de bord et formulaires de l'infirmerie.", en: "Infirmary dashboard and forms." } },

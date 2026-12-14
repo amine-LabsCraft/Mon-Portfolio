@@ -123,7 +123,7 @@ window.PORTFOLIO_DOMAINS = [
             }
         ],
         skills: [
-            "LangChain", "LangGraph", "LangSmith", "MCP", "FAISS", "pgvector", "sentence-transformers", "OpenAI", "Claude", "Groq", "Ollama",
+            "LangChain", "LangGraph", "LangSmith", "MCP", "FAISS", "pgvector", "sentence-transformers", "OpenAI", "Claude", "Claude Code", "Codex CLI", "NVIDIA NIM", "Groq", "Ollama",
             "Llama 3.2", "Llama 3.3 70B", "DiffusionGemma", "Hugging Face", "Transformers", "GenAI", "AI agents", "Agentic AI", "RAG", "LLM",
             "NLP", "vLLM", "GPU", "FastAPI", "Pydantic", "Streamlit", "Azure AI", "AI", "Ethics", "Supabase", "Python"
         ]
@@ -213,7 +213,7 @@ window.PORTFOLIO_DOMAINS = [
         ],
         skills: [
             "Docker", "Docker Compose", "Kubernetes", "Prometheus", "Grafana", "Loki", "Nginx", "GitHub Actions", "Jenkins", "GitLab CI/CD", "Git",
-            "Versioning", "pytest", "uv", "Terraform", "Autoscaling", "Logic Apps"
+            "Versioning", "pytest", "Playwright", "Vitest", "uv", "Terraform", "Autoscaling", "Logic Apps"
         ]
     }
 ];

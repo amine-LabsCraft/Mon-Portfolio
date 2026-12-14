@@ -1567,7 +1567,141 @@ DOC("botola-pro", {
 });
 
 /* Noms de composants à traduire en anglais (les autres noms sont des noms propres). */
+DOC("stageensa", {
+    context: {
+        fr: "Projet du module JEE à l'ENSA Khouribga, réalisé en binôme. Un stage ou un PFE implique quatre profils : l'étudiant qui candidate, l'entreprise qui recrute, le coordinateur de filière qui valide, et l'enseignant qui encadre puis siège au jury.",
+        en: "Project for the JEE course at ENSA Khouribga, built by a team of two. An internship or final-year project involves four roles: the student who applies, the company that hires, the programme coordinator who approves, and the teacher who supervises and then sits on the jury."
+    },
+    pains: {
+        fr: ["Deux confirmations simultanées peuvent réserver deux fois la même place.", "Une salle ou un enseignant peut se retrouver dans deux soutenances au même moment.", "Chaque profil ne doit voir que son périmètre : sa filière, ses offres, ses encadrés ou son dossier."],
+        en: ["Two simultaneous confirmations can book the same place twice.", "A room or a teacher can end up in two defences at the same time.", "Each role must only see its own scope: its programme, its offers, its students or its own file."]
+    },
+    solution: { fr: "Une API Spring Boot qui porte toutes les règles dans des services transactionnels, une interface React par profil, et un assistant qui répond à partir du règlement de l'école.", en: "A Spring Boot API that holds every rule in transactional services, a React interface per role, and an assistant that answers from the school's rules." },
+    result: { fr: "Le parcours complet, de l'offre au procès-verbal, dans un seul dossier partagé, avec 48 règles métier reliées au code et aux tests.", en: "The full journey, from offer to minutes, in one shared file, with 48 business rules traced to code and tests." },
+    steps: [
+        { title: { fr: "Analyser", en: "Analyse" }, text: { fr: "36 fonctionnalités et 48 règles tirées de l'énoncé, puis 7 diagrammes UML : cas d'utilisation, classes, séquences, activités, états, modèle relationnel et composants.", en: "36 features and 48 rules taken from the brief, then 7 UML diagrams: use cases, classes, sequences, activities, states, relational model and components." }, tech: [] },
+        { title: { fr: "Modéliser les données", en: "Model the data" }, text: { fr: "38 tables MySQL créées par Flyway. Contraintes CHECK, clés étrangères et index uniques font tenir les invariants même en accès concurrent.", en: "38 MySQL tables created by Flyway. CHECK constraints, foreign keys and unique indexes keep invariants true even under concurrent access." }, tech: ["MySQL", "Flyway"] },
+        { title: { fr: "Coder les règles", en: "Code the rules" }, text: { fr: "Contrôleurs minces et services transactionnels par fonctionnalité. Chaque transition d'état est vérifiée par le serveur, et les verrous SELECT … FOR UPDATE sont pris dans un ordre fixe.", en: "Thin controllers and transactional services per feature. Every state transition is checked by the server, and SELECT … FOR UPDATE locks are taken in a fixed order." }, tech: ["Java", "Spring Boot"] },
+        { title: { fr: "Sécuriser", en: "Secure" }, text: { fr: "Session avec cookie HttpOnly et protection CSRF, mots de passe BCrypt, contrôle par rôle puis par périmètre, historique d'audit de chaque décision.", en: "Session with an HttpOnly cookie and CSRF protection, BCrypt passwords, role then scope checks, audit history of every decision." }, tech: ["Spring Boot"] },
+        { title: { fr: "Construire les écrans", en: "Build the screens" }, text: { fr: "Un module React par profil. Chaque écran dit où en est le dossier, qui doit agir et avant quelle date, y compris sur un téléphone de 375 px.", en: "One React module per role. Every screen says where the file stands, who must act and by when, including on a 375 px phone." }, tech: ["React", "TypeScript"] },
+        { title: { fr: "Ajouter l'assistant", en: "Add the assistant" }, text: { fr: "Spring lance un processus Python privé. Il cherche dans un index Chroma du règlement, NVIDIA NIM choisit au plus deux extraits, et la réponse cite sa source ou dit « Je ne sais pas ».", en: "Spring starts a private Python process. It searches a Chroma index of the rules, NVIDIA NIM picks at most two excerpts, and the answer cites its source or says \"I don't know\"." }, tech: ["Python", "Chroma", "NVIDIA NIM"] },
+        { title: { fr: "Tester", en: "Test" }, text: { fr: "Concurrence et règles testées sur MySQL réel, jamais en mémoire. Parcours Playwright sur quatre largeurs d'écran, avec un contrôle axe sans manquement WCAG 2.1 AA.", en: "Concurrency and rules tested on a real MySQL database, never in memory. Playwright journeys on four screen widths, with an axe check that finds no WCAG 2.1 AA violation." }, tech: ["Playwright", "Vitest", "Docker"] }
+    ],
+    map: {
+        zones: [
+            { id: "ui", title: { fr: "Interface", en: "Interface" }, stack: ["TypeScript"], nodes: [
+                { id: "spa", name: "Application React", tech: "React", note: { fr: "4 espaces, un par profil", en: "4 spaces, one per role" } },
+                { id: "e2e", name: "Tests de bout en bout", tech: "Playwright", stack: ["Vitest"], note: { fr: "axe, WCAG 2.1 AA", en: "axe, WCAG 2.1 AA" } }
+            ] },
+            { id: "api", title: { fr: "API Spring Boot", en: "Spring Boot API" }, stack: ["Java"], nodes: [
+                { id: "sec", name: "Sécurité", tech: "Spring Boot", note: { fr: "session, CSRF, rôles", en: "session, CSRF, roles" } },
+                { id: "svc", name: "Services métier", tech: "Spring Boot", note: { fr: "transitions et verrous", en: "transitions and locks" } },
+                { id: "pdf", name: "Documents PDF", tech: "Java", note: { fr: "convention et PV", en: "agreement and minutes" } },
+                { id: "jobs", name: "Tâches planifiées", tech: "Spring Boot", note: { fr: "expirations, relances", en: "expiries, reminders" } }
+            ] },
+            { id: "rag", title: { fr: "Assistant IA", en: "AI assistant" }, stack: ["Python"], nodes: [
+                { id: "proc", name: "Processus Passage", tech: "Python", note: { fr: "JSON par tubes privés", en: "JSON over private pipes" } },
+                { id: "chroma", name: "Index du règlement", tech: "Chroma", note: { fr: "12 voisins par cosinus", en: "12 cosine neighbours" } },
+                { id: "nim", name: "NVIDIA NIM", tech: "NVIDIA NIM", note: { fr: "embeddings et dialogue", en: "embeddings and chat" } }
+            ] },
+            { id: "data", title: { fr: "Données", en: "Data" }, stack: ["Docker"], nodes: [
+                { id: "db", name: "MySQL 8.4", tech: "MySQL", stack: ["Flyway"], note: { fr: "38 tables", en: "38 tables" } },
+                { id: "mail", name: "Mailpit", tech: "Docker", note: { fr: "courriels de développement", en: "development email" } }
+            ] }
+        ],
+        links: [
+            { from: "spa", to: "sec", label: { fr: "JSON /api/v1", en: "JSON /api/v1" }, kind: "data" },
+            { from: "sec", to: "svc", label: { fr: "requête autorisée", en: "authorised request" }, kind: "control" },
+            { from: "svc", to: "db", label: { fr: "transactions", en: "transactions" }, kind: "data" },
+            { from: "svc", to: "pdf", label: { fr: "génère", en: "generates" }, kind: "data" },
+            { from: "jobs", to: "svc", label: { fr: "planifié", en: "scheduled" }, kind: "control" },
+            { from: "svc", to: "mail", label: { fr: "file mail_outbox", en: "mail_outbox queue" }, kind: "data" },
+            { from: "sec", to: "proc", label: { fr: "question du chat", en: "chat question" }, kind: "data" },
+            { from: "proc", to: "chroma", label: { fr: "recherche", en: "search" }, kind: "data" },
+            { from: "proc", to: "nim", label: { fr: "choix des extraits", en: "excerpt selection" }, kind: "data" },
+            { from: "e2e", to: "spa", label: { fr: "parcours testés", en: "tested journeys" }, kind: "monitor" }
+        ]
+    },
+    decisions: [
+        { choice: { fr: "Verrous dans un ordre fixe pour confirmer un stage", en: "Locks in a fixed order to confirm an internship" }, why: { fr: "L'année, l'étudiant puis les offres par id croissant : deux transactions concurrentes ne peuvent ni se bloquer mutuellement ni dépasser le nombre de places. Le test ConcurrencyIT le vérifie avec deux transactions réelles.", en: "The year, the student, then offers by ascending id: two concurrent transactions can neither deadlock nor exceed the number of places. The ConcurrencyIT test checks it with two real transactions." } },
+        { choice: { fr: "Le périmètre contrôlé dans les services, pas seulement sur les routes", en: "Scope checked in the services, not only on routes" }, why: { fr: "Le même contrôle protège les écrans, les fichiers, les exports CSV et les tableaux de bord.", en: "The same check protects screens, files, CSV exports and dashboards." } },
+        { choice: { fr: "BigDecimal pour les notes", en: "BigDecimal for grades" }, why: { fr: "La mention se décide sur la valeur exacte ; l'arrondi ne sert qu'à l'affichage.", en: "The honour is decided on the exact value; rounding is only for display." } },
+        { choice: { fr: "Une horloge injectée", en: "An injected clock" }, why: { fr: "Les échéances de 7 jours ou de 15 jours se testent sans attendre, et la démonstration reste reproductible.", en: "7-day and 15-day deadlines can be tested without waiting, and the demo stays reproducible." } },
+        { choice: { fr: "Un assistant isolé des données personnelles", en: "An assistant kept away from personal data" }, why: { fr: "Chroma ne contient que le règlement et les guides. Les chiffres personnels viennent des services Spring autorisés et restent sur le serveur.", en: "Chroma only holds the rules and guides. Personal figures come from authorised Spring services and stay on the server." } }
+    ],
+    results: {
+        fr: ["35 fonctionnalités sur 36 et les 48 règles métier conformes, chacune reliée à son code et à ses tests.", "73 tests backend, 18 tests Vitest et 30 tests Playwright ; aucun manquement axe WCAG 2.1 AA sur les pages testées.", "Une démonstration de 74 comptes fictifs et un rapport technique au format PFE."],
+        en: ["35 of 36 features and all 48 business rules compliant, each traced to its code and tests.", "73 backend tests, 18 Vitest tests and 30 Playwright tests; no axe WCAG 2.1 AA violation on the tested pages.", "A demo with 74 fictitious accounts and a technical report in final-year-project format."]
+    },
+    next: {
+        fr: ["Déployer l'application sur un serveur de l'école.", "Envoyer de vrais courriels à la place de Mailpit.", "Partager les limites de débit entre plusieurs instances du serveur."],
+        en: ["Deploy the application on a school server.", "Send real emails instead of Mailpit.", "Share rate limits across several server instances."]
+    }
+});
+
+DOC("pingpong-ai", {
+    context: {
+        fr: "Un outil personnel pour faire travailler ensemble deux assistants de code, Claude Code et Codex, sur une même tâche, sans copier-coller entre eux.",
+        en: "A personal tool to make two coding assistants, Claude Code and Codex, work together on the same task, without copy-pasting between them."
+    },
+    pains: {
+        fr: ["Un agent seul déclare souvent le travail fini alors qu'il reste des oublis.", "Relayer les messages à la main entre deux IA est lent et fastidieux.", "Une limite d'usage ou un Ctrl+C ne doit pas faire perdre le travail en cours."],
+        en: ["An agent working alone often says it is done while things are still missing.", "Relaying messages by hand between two AIs is slow and tedious.", "A usage limit or a Ctrl+C must not lose the work in progress."]
+    },
+    solution: { fr: "Un script Python qui fait dialoguer un chef et un exécutant à travers les CLI officielles, garde la conversation de chacun et enregistre tout.", en: "A Python script that makes a lead and a worker talk through the official CLIs, keeps each one's conversation and records everything." },
+    result: { fr: "Une boucle automatique où le chef vérifie vraiment le travail avant de relancer, jusqu'à déclarer DONE.", en: "An automatic loop where the lead actually checks the work before restarting, until it declares DONE." },
+    steps: [
+        { title: { fr: "Lancer", en: "Launch" }, text: { fr: "Un assistant demande la tâche, le chef, le dossier de travail et le nombre de tours. Tout est aussi réglable en ligne de commande ou dans pingpong.json.", en: "A wizard asks for the task, the lead, the working folder and the number of rounds. Everything can also be set on the command line or in pingpong.json." }, tech: ["Python", "JSON"] },
+        { title: { fr: "Écrire le prompt", en: "Write the prompt" }, text: { fr: "Le chef découpe l'objectif en étapes et écrit une consigne autonome, avec des critères vérifiables.", en: "The lead splits the goal into steps and writes a self-contained instruction with checkable criteria." }, tech: ["Claude Code"] },
+        { title: { fr: "Exécuter", en: "Execute" }, text: { fr: "L'exécutant modifie le dossier de travail et rend un rapport de ses tâches.", en: "The worker edits the working folder and reports on its tasks." }, tech: ["Codex CLI"] },
+        { title: { fr: "Vérifier et relancer", en: "Check and restart" }, text: { fr: "Le chef relit les fichiers, lance les tests, puis répond CONTINUE avec un nouveau prompt, ou DONE.", en: "The lead reads the files, runs the tests, then answers CONTINUE with a new prompt, or DONE." }, tech: ["Claude Code"] }
+    ],
+    map: {
+        zones: [
+            { id: "orch", title: { fr: "Orchestrateur", en: "Orchestrator" }, stack: ["Python"], nodes: [
+                { id: "cfg", name: "Réglages et prompts", tech: "JSON", note: { fr: "pingpong.json, prompts/", en: "pingpong.json, prompts/" } },
+                { id: "loop", name: "pingpong.py", tech: "Python", note: { fr: "boucle, reprise, journal", en: "loop, resume, log" } }
+            ] },
+            { id: "lead", title: { fr: "Chef", en: "Lead" }, nodes: [
+                { id: "claude", name: "Claude Code", tech: "Claude Code", note: { fr: "claude -p, par défaut", en: "claude -p, default" } }
+            ] },
+            { id: "worker", title: { fr: "Exécutant", en: "Worker" }, nodes: [
+                { id: "codex", name: "Codex CLI", tech: "Codex CLI", note: { fr: "codex exec", en: "codex exec" } }
+            ] },
+            { id: "out", title: { fr: "Sorties", en: "Outputs" }, nodes: [
+                { id: "ws", name: "Dossier de travail", tech: "Python", note: { fr: "fichiers modifiés", en: "edited files" } },
+                { id: "runs", name: "Journal du run", tech: "JSON", note: { fr: "journal.md, FINAL.md", en: "journal.md, FINAL.md" } }
+            ] }
+        ],
+        links: [
+            { from: "cfg", to: "loop", label: { fr: "réglages", en: "settings" }, kind: "control" },
+            { from: "loop", to: "claude", label: { fr: "rapport de l'exécutant", en: "worker report" }, kind: "data" },
+            { from: "claude", to: "loop", label: { fr: "prompt ou DONE", en: "prompt or DONE" }, kind: "control" },
+            { from: "loop", to: "codex", label: { fr: "prompt du chef", en: "lead prompt" }, kind: "control" },
+            { from: "codex", to: "ws", label: { fr: "modifie", en: "edits" }, kind: "data" },
+            { from: "claude", to: "ws", label: { fr: "vérifie", en: "checks" }, kind: "monitor" },
+            { from: "loop", to: "runs", label: { fr: "enregistre", en: "records" }, kind: "data" }
+        ]
+    },
+    decisions: [
+        { choice: { fr: "Les CLI officielles plutôt que les API", en: "The official CLIs instead of the APIs" }, why: { fr: "Elles utilisent les abonnements existants, sans clé API, et apportent leurs outils de lecture, d'édition et de sandbox.", en: "They use existing subscriptions with no API key, and bring their own reading, editing and sandbox tools." } },
+        { choice: { fr: "Le chef n'a pas le droit de modifier les fichiers", en: "The lead may not edit files" }, why: { fr: "Il reste un relecteur : s'il trouve un problème, c'est l'exécutant qui corrige.", en: "It stays a reviewer: when it finds a problem, the worker fixes it." } },
+        { choice: { fr: "Une conversation par agent, conservée entre les tours", en: "One conversation per agent, kept across rounds" }, why: { fr: "Le chef se souvient de ce qu'il a déjà vérifié, l'exécutant de ce qu'il a déjà fait.", en: "The lead remembers what it already checked, the worker what it already did." } }
+    ],
+    results: {
+        fr: ["Claude ou ChatGPT peut tenir chaque rôle, choisi au lancement.", "Un run interrompu reprend à la même étape avec --resume.", "Chaque échange est enregistré pour être relu."],
+        en: ["Claude or ChatGPT can take either role, chosen at launch.", "An interrupted run resumes at the same step with --resume.", "Every exchange is recorded for later review."]
+    },
+    next: {
+        fr: ["Lancer plusieurs exécutants en parallèle sur des parties indépendantes.", "Ajouter d'autres agents de code."],
+        en: ["Run several workers in parallel on independent parts.", "Add other coding agents."]
+    }
+});
+
 window.PORTFOLIO_DOCS_EN_NAMES = {
+    "Application React": "React app", "Tests de bout en bout": "End-to-end tests", "Sécurité": "Security", "Services métier": "Business services", "Documents PDF": "PDF documents",
+    "Tâches planifiées": "Scheduled jobs", "Processus Passage": "Passage process", "Index du règlement": "Rules index",
+    "Réglages et prompts": "Settings and prompts", "Dossier de travail": "Working folder", "Journal du run": "Run log",
     "Copie staging": "Staging copy", "Base staging": "Staging database", "5 packages d'extraits": "5 extract packages", "Fichiers d'extraits": "Extract files",
     "Charger dimensions": "Load dimensions", "Charger ventes": "Load sales", "Contrôle SQL": "SQL check", "Cube Vente": "Vente cube", "3 rapports": "3 reports",
     "Passerelle IoT": "IoT gateway", "Quarantaine": "Quarantine",
