@@ -251,10 +251,6 @@ p { margin: 0; }
 .card :is(h3,h4) { font-size: 21px; transition: color .2s; }
 .card-body > p:not(.case-kind) { color: var(--muted); font-size: 15px; flex: 1; }
 .card-body > .card-side-link { align-self: flex-start; }
-.highlights .card-body { padding: 24px; }
-.highlights h3 { font-size: 25px; letter-spacing: -.035em; }
-.highlights .case-actions { margin-top: 12px; justify-content: space-between; font-size: 15px; }
-.highlights .case-kind { color: var(--blue); }
 .card:has(.stretched:focus-visible), .case:has(.stretched:focus-visible) { outline: 3px solid var(--blue); outline-offset: 3px; }
 #projets, #parcours, #expertise { scroll-margin-top: -45px; }
 

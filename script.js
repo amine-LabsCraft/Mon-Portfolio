@@ -20,28 +20,8 @@ document.querySelector("#stat-repos").textContent = new Set(projects.map(p => p.
 
 /* ---------- Projets ---------- */
 
-let projectFilter = new URLSearchParams(location.search).get("projects") === "all" ? "all" : "selection";
+let projectFilter = "all";
 let projectQuery = "";
-const covers = {
-    "aws-jenkins-pipeline": "04-dashboard-grafana.webp",
-    "ai-data-agent": "04-sql-agent.webp",
-    stageensa: "01-dossier-etudiant.webp"
-};
-const selection = Object.keys(covers).map(id => projects.find(p => p.id === id)).filter(Boolean);
-
-function selectedCard(project) {
-    const cover = project.images.find(img => img.file === covers[project.id]) || project.images[0];
-    return `<article class="card">
-        ${cover ? `<div class="card-media"><img loading="lazy" src="images/projects/${project.id}/${encodeURIComponent(cover.file)}" alt=""></div>` : ""}
-        <div class="card-body">
-            <p class="case-kind">${t(`group.${project.group}`)}</p>
-            <h3><a class="stretched" href="${projectUrl(project)}">${escapeHtml(projectTitle(project))}</a></h3>
-            <p>${t(`projects.preview.${project.id}`)}</p>
-            <div class="case-actions"><span class="read-more">${t("projects.open")}</span>${codeLink(project)}</div>
-        </div>
-    </article>`;
-}
-
 function projectUrl(project) {
     return `project.html?id=${encodeURIComponent(project.id)}`;
 }
@@ -62,7 +42,7 @@ function codeLink(project) {
 
 function featuredCard(project) {
     const metrics = (project.metrics || []).slice(0, 3).map((m) =>
-        `<div><dt>${escapeHtml(m.value)}</dt><dd>${escapeHtml(pick(m.label))}</dd></div>`).join("");
+        `<div><dt>${escapeHtml(pick(m.value))}</dt><dd>${escapeHtml(pick(m.label))}</dd></div>`).join("");
     return `
         <article class="case">
             <div class="case-text">
@@ -114,46 +94,39 @@ function updateFilters(container, options, current, label, count) {
 
 function renderProjects() {
     const matches = projects.filter(matchesQuery);
-    const byGroup = key => key === "selection" ? selection : key === "all" ? matches : matches.filter(p => p.group === key);
+    const byGroup = key => key === "all" ? matches : matches.filter(p => p.group === key);
     const visible = byGroup(projectFilter);
-    document.querySelector("#project-groups").innerHTML = projectFilter === "selection"
-        ? `<div class="project-grid highlights">${selection.map(selectedCard).join("")}</div>`
-        : GROUP_ORDER.map((group) => {
-            const list = visible.filter((p) => p.group === group);
-            if (!list.length) return "";
-            const featured = list.filter((p) => p.featured);
-            const others = list.filter((p) => !p.featured);
-            return `
-                <section class="project-group" aria-labelledby="group-${group}">
-                    <header class="group-head">
-                        <h3 id="group-${group}">${t(`group.${group}`)} <span>${list.length}</span></h3>
-                        <p>${t(`group.${group}.lead`)}</p>
-                    </header>
-                    ${featured.length ? `<div class="case-list">${featured.map(featuredCard).join("")}</div>` : ""}
-                    ${others.length ? `<div class="project-grid">${others.map(projectCard).join("")}</div>` : ""}
-                </section>`;
-        }).join("");
+    document.querySelector("#project-groups").innerHTML = GROUP_ORDER.map((group) => {
+        const list = visible.filter((p) => p.group === group);
+        if (!list.length) return "";
+        const featured = list.filter((p) => p.featured);
+        const others = list.filter((p) => !p.featured);
+        return `
+            <section class="project-group" aria-labelledby="group-${group}">
+                <header class="group-head">
+                    <h3 id="group-${group}">${t(`group.${group}`)} <span>${list.length}</span></h3>
+                    <p>${t(`group.${group}.lead`)}</p>
+                </header>
+                ${featured.length ? `<div class="case-list">${featured.map(featuredCard).join("")}</div>` : ""}
+                ${others.length ? `<div class="project-grid">${others.map(projectCard).join("")}</div>` : ""}
+            </section>`;
+    }).join("");
     document.querySelector("#projects-empty").hidden = visible.length > 0;
     document.querySelector("#project-results").textContent = t("projects.results", { n: visible.length });
-    updateFilters(document.querySelector("#project-filters"), ["selection", "all", ...GROUP_ORDER], projectFilter,
-        key => t(GROUP_ORDER.includes(key) ? `group.${key}` : `projects.${key}`), key => byGroup(key).length);
+    updateFilters(document.querySelector("#project-filters"), ["all", ...GROUP_ORDER], projectFilter,
+        key => t(key === "all" ? "projects.all" : `group.${key}`), key => byGroup(key).length);
 }
 
 document.querySelector("#project-filters").addEventListener("click", (event) => {
     const chip = event.target.closest("[data-filter]");
     if (!chip) return;
     projectFilter = chip.dataset.filter;
-    if (projectFilter === "selection") {
-        projectSearch.value = "";
-        projectQuery = "";
-    }
     renderProjects();
 });
 
 const projectSearch = document.querySelector("#project-search");
 projectSearch.addEventListener("input", () => {
     projectQuery = normalizeSearch(projectSearch.value.trim());
-    if (projectQuery && projectFilter === "selection") projectFilter = "all";
     renderProjects();
 });
 

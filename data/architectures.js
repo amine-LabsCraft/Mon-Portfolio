@@ -38,15 +38,26 @@ window.PORTFOLIO_ARCHITECTURES = {
     },
     "walmart-streaming-flow": {
         stages: [
-            { title: { fr: "Source transactionnelle", en: "Transactional source" }, items: ["Flask", "PostgreSQL"], detail: { fr: "Order Pulse écrit chaque commande et ses articles dans une seule transaction ; un trigger pose un change_version monotone.", en: "Order Pulse writes each order and its items in one transaction; a trigger assigns a monotonic change_version." } },
-            { title: { fr: "Ingestion CDC", en: "CDC ingestion" }, items: ["Airflow", "Celery", "Redis"], detail: { fr: "Le DAG horaire orchestrate lance ingest_cdc : lecture au-delà du watermark puis MERGE idempotent vers Bronze.", en: "The hourly orchestrate DAG runs ingest_cdc: read past the watermark, then idempotent MERGE into Bronze." } },
+            { title: { fr: "Source transactionnelle", en: "Transactional source" }, items: ["Flask", "PostgreSQL"], detail: { fr: "Order Pulse écrit chaque commande et ses lignes dans une seule transaction ; un trigger numérote chaque changement (change_version).", en: "Order Pulse writes each order and its lines in one transaction; a trigger numbers every change (change_version)." } },
+            { title: { fr: "Ingestion CDC", en: "CDC ingestion" }, items: ["Airflow", "Celery", "Redis"], detail: { fr: "Chaque heure, ingest_cdc lit les changements récents avec une marge de sécurité, puis fait un MERGE rejouable vers Bronze.", en: "Every hour, ingest_cdc reads recent changes with a safety margin, then runs a replayable MERGE into Bronze." } },
             { title: { fr: "Lakehouse", en: "Lakehouse" }, items: ["Databricks", "Delta Lake"], detail: { fr: "Bronze (6 tables Delta) → Silver technique incrémental → Silver métier obt_b, une ligne par article.", en: "Bronze (6 Delta tables) → incremental technical Silver → business Silver obt_b, one row per item." } },
-            { title: { fr: "Modélisation Gold", en: "Gold modelling" }, items: ["dbt"], detail: { fr: "5 snapshots SCD2, 7 dimensions et fact_orders. 131 tests : un échec bloque la publication.", en: "5 SCD2 snapshots, 7 dimensions and fact_orders. 131 tests: one failure blocks publication." } },
-            { title: { fr: "Restitution", en: "Serving" }, items: ["Power BI"], detail: { fr: "Power BI lit le schéma en étoile Gold via le SQL Warehouse Databricks.", en: "Power BI reads the Gold star schema through the Databricks SQL Warehouse." } }
+            { title: { fr: "Modélisation Gold", en: "Gold modelling" }, items: ["dbt"], detail: { fr: "5 snapshots SCD2, 7 dimensions et fact_orders. 151 tests : un échec en Silver arrête tout avant Gold.", en: "5 SCD2 snapshots, 7 dimensions and fact_orders. 151 tests: a Silver failure stops everything before Gold." } },
+            { title: { fr: "Restitution", en: "Serving" }, items: ["Power BI"], detail: { fr: "Tables Gold prêtes à charger. Le rapport de 9 pages est spécifié (relations, mesures DAX), il reste à construire.", en: "Gold tables ready to load. The 9-page report is specified (relations, DAX measures) and still to be built." } }
         ],
         bands: [
-            { title: { fr: "Observabilité", en: "Observability" }, items: ["Prometheus", "Grafana", "Loki"], detail: { fr: "4 dashboards Grafana, exporter maison, Alloy et règles d'alerte sur chaque étape.", en: "4 Grafana dashboards, custom exporter, Alloy and alert rules on every step." } },
+            { title: { fr: "Observabilité", en: "Observability" }, items: ["Prometheus", "Grafana", "Loki"], detail: { fr: "4 tableaux de bord Grafana, exporter maison, Alloy et 11 règles d'alerte.", en: "4 Grafana dashboards, custom exporter, Alloy and 11 alert rules." } },
             { title: { fr: "Reproductibilité", en: "Reproducibility" }, items: ["Docker", "uv"], detail: { fr: "Docker Compose, lockfile uv et configuration par variables d'environnement.", en: "Docker Compose, uv lockfile and environment-driven configuration." } }
+        ]
+    },
+    "lotguard": {
+        stages: [
+            { title: { fr: "Contrat", en: "Contract" }, items: ["YAML"], detail: { fr: "Six règles lisibles sur les commandes : présence, unicité, statut, canal, montant, client.", en: "Six readable rules on orders: presence, uniqueness, status, channel, amount, customer." } },
+            { title: { fr: "Validation", en: "Validation" }, items: ["JSON Schema", "Python"], detail: { fr: "Le contrat est vérifié avant les données. Un contrat douteux donne le code 2.", en: "The contract is checked before the data. A doubtful contract returns code 2." } },
+            { title: { fr: "Contrôle du lot", en: "Batch check" }, items: ["Python"], detail: { fr: "Chaque règle parcourt le CSV et note la position des lignes fautives.", en: "Each rule goes through the CSV and records the position of faulty rows." } },
+            { title: { fr: "Décision", en: "Decision" }, items: ["JSON"], detail: { fr: "Rapport JSON et code de sortie : 0 charge, 1 bloque.", en: "JSON report and exit code: 0 loads, 1 blocks." } }
+        ],
+        bands: [
+            { title: { fr: "Tests et CI", en: "Tests and CI" }, items: ["pytest", "Ruff", "uv", "GitHub Actions"], detail: { fr: "66 tests rapides, une recette figée de 26 cas et les mêmes contrôles à chaque envoi.", en: "66 quick tests, a frozen acceptance suite of 26 cases and the same checks on every push." } }
         ]
     },
     "cryptopulse": {
@@ -170,17 +181,18 @@ window.PORTFOLIO_ARCHITECTURES = {
     },
     "fraud-telecom": {
         stages: [
-            { title: { fr: "Données", en: "Data" }, items: ["Python"], detail: { fr: "100 000 CDR et 50 000 transactions synthétiques, 6 typologies de fraude.", en: "100,000 synthetic CDRs and 50,000 transactions, 6 fraud types." } },
-            { title: { fr: "ETL & features", en: "ETL & features" }, items: ["pandas"], detail: { fr: "Normalisation E.164, validation de schéma, 58 features stockées en Parquet.", en: "E.164 normalisation, schema validation, 58 features stored as Parquet." } },
+            { title: { fr: "Données simulées", en: "Simulated data" }, items: ["Python"], detail: { fr: "13 semaines d'appels, SMS et transactions, six fraudes et des clients honnêtes atypiques.", en: "13 weeks of calls, SMS and transactions, six frauds and unusual but honest customers." } },
+            { title: { fr: "Variables sur 24 h", en: "24-hour features" }, items: ["pandas"], detail: { fr: "25 variables par événement : volume, contacts, déplacements, destinations, retraits. Même code à l'entraînement et en direct.", en: "25 features per event: volume, contacts, travel, destinations, withdrawals. Same code in training and live." } },
             { title: { fr: "Modèles", en: "Models" }, branches: [
-                { title: { fr: "Classiques", en: "Classic" }, items: ["scikit-learn"], detail: { fr: "IsolationForest, LOF, OCSVM.", en: "IsolationForest, LOF, OCSVM." } },
-                { title: { fr: "Deep & graphe", en: "Deep & graph" }, items: ["PyTorch"], detail: { fr: "Autoencoder et GraphSAGE.", en: "Autoencoder and GraphSAGE." } }
+                { title: { fr: "Fraudes connues", en: "Known frauds" }, items: ["scikit-learn"], detail: { fr: "Arbres boostés : ils décident FRAUD.", en: "Boosted trees: they decide FRAUD." } },
+                { title: { fr: "Comportements inédits", en: "New behaviour" }, items: ["scikit-learn", "PyTorch"], detail: { fr: "Isolation Forest, One-Class SVM et autoencodeur : ils peuvent ajouter SUSPICIOUS.", en: "Isolation Forest, One-Class SVM and autoencoder: they can add SUSPICIOUS." } },
+                { title: { fr: "Comptes liés", en: "Linked accounts" }, items: ["PyTorch"], detail: { fr: "GraphSAGE : risque hebdomadaire du compte, à titre d'information.", en: "GraphSAGE: weekly account risk, for information." } }
             ] },
-            { title: { fr: "Scoring en flux", en: "Stream scoring" }, items: ["Kafka"], detail: { fr: "Producteur CDR → feature-processor → fraud-scorer ; ensemble 35 / 40 / 25 %, p95 < 56 ms.", en: "CDR producer → feature-processor → fraud-scorer; 35 / 40 / 25% ensemble, p95 < 56 ms." } },
-            { title: { fr: "Service", en: "Service" }, items: ["FastAPI", "Pydantic"], detail: { fr: "API de scoring et dashboard web des alertes.", en: "Scoring API and web alert dashboard." } }
+            { title: { fr: "Score en direct", en: "Live scoring" }, items: ["FastAPI", "Pydantic", "Kafka"], detail: { fr: "Par API ou par un worker Kafka qui publie les alertes. 7,4 ms par événement en médiane.", en: "Through the API or a Kafka worker that publishes alerts. 7.4 ms per event, median." } }
         ],
         bands: [
-            { title: { fr: "Exploitation", en: "Operations" }, items: ["Prometheus", "Grafana", "Docker"], detail: { fr: "7 services Docker Compose, Alertmanager, tests pytest.", en: "7 Docker Compose services, Alertmanager, pytest suite." } }
+            { title: { fr: "Exploitation", en: "Operations" }, items: ["Docker", "Prometheus"], detail: { fr: "Docker Compose entraîne le modèle puis démarre l'API, le worker, Kafka et Prometheus. La dérive des données est suivie.", en: "Docker Compose trains the model, then starts the API, the worker, Kafka and Prometheus. Data drift is monitored." } },
+            { title: { fr: "Tests", en: "Tests" }, items: ["pytest", "GitHub Actions"], detail: { fr: "Un vrai Kafka en CI, puis un événement suivi jusqu'à l'alerte dans la pile Docker.", en: "A real Kafka in CI, then one event followed to its alert in the Docker stack." } }
         ]
     },
     "brainscan": {
@@ -312,12 +324,12 @@ window.PORTFOLIO_ARCHITECTURES = {
     "stageensa": {
         stages: [
             { title: { fr: "Interface", en: "Interface" }, items: ["React", "TypeScript"], detail: { fr: "Un espace par profil : étudiant, entreprise, enseignant, coordination.", en: "One space per role: student, company, teacher, coordination." } },
-            { title: { fr: "API", en: "API" }, items: ["Spring Boot", "Java"], detail: { fr: "Sécurité par session, services transactionnels, PDF et tâches planifiées.", en: "Session security, transactional services, PDFs and scheduled jobs." } },
-            { title: { fr: "Données", en: "Data" }, items: ["MySQL", "Flyway"], detail: { fr: "38 tables dont les contraintes protègent les règles en accès concurrent.", en: "38 tables whose constraints protect the rules under concurrent access." } }
+            { title: { fr: "API", en: "API" }, items: ["Spring Boot", "Java"], detail: { fr: "100 opérations documentées, sécurité par session, services transactionnels, PDF et tâches planifiées.", en: "100 documented operations, session security, transactional services, PDFs and scheduled jobs." } },
+            { title: { fr: "Données", en: "Data" }, items: ["MySQL", "Flyway"], detail: { fr: "40 tables dont les contraintes protègent les règles en accès concurrent.", en: "40 tables whose constraints protect the rules under concurrent access." } }
         ],
         bands: [
-            { title: { fr: "Assistant Passage", en: "Passage assistant" }, items: ["Python", "Chroma", "NVIDIA NIM"], detail: { fr: "Réponses tirées du règlement de l'école, avec leurs sources.", en: "Answers drawn from the school's rules, with their sources." } },
-            { title: { fr: "Tests et environnement", en: "Tests and environment" }, items: ["Playwright", "Vitest", "Docker"], detail: { fr: "MySQL et Mailpit dans Docker, tests sur base réelle et parcours navigateur.", en: "MySQL and Mailpit in Docker, tests on a real database and browser journeys." } }
+            { title: { fr: "Assistant Passage", en: "Passage assistant" }, items: ["Python", "NVIDIA NIM"], detail: { fr: "Optionnel. Recherche locale dans le règlement, réponses citées avec leur source.", en: "Optional. Local search in the rules, answers quoted with their source." } },
+            { title: { fr: "Tests et environnement", en: "Tests and environment" }, items: ["Playwright", "Vitest", "Docker", "GitHub Actions"], detail: { fr: "MySQL et Mailpit dans Docker, tests sur base réelle, parcours navigateur et contrôles à chaque envoi.", en: "MySQL and Mailpit in Docker, tests on a real database, browser journeys and checks on every push." } }
         ]
     },
     "pingpong-ai": {

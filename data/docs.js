@@ -198,7 +198,7 @@ DOC("lakebase", {
                 { id: "pages", name: "Pageservers", note: { fr: "Pages, branches COW", en: "Pages, COW branches" } },
                 { id: "s3", name: "Stockage objet", tech: "AWS", note: { fr: "S3 / Azure Blob", en: "S3 / Azure Blob" } }
             ] },
-            { id: "lake", title: { fr: "Lakehouse Databricks", en: "Databricks lakehouse" }, nodes: [
+            { id: "lake", title: { fr: "Databricks", en: "Databricks" }, nodes: [
                 { id: "uc", name: "Unity Catalog", tech: "Unity Catalog", note: { fr: "Gouvernance", en: "Governance" } },
                 { id: "spark", name: "Spark · SQL · BI", tech: "Spark", stack: ["Delta Lake", "Parquet"], note: { fr: "Analyse sans ETL", en: "Analytics without ETL" } }
             ] }
@@ -231,56 +231,56 @@ DOC("lakebase", {
 
 DOC("walmart-streaming-flow", {
     context: {
-        fr: "Un supermarché enregistre des commandes en continu, mais ses équipes veulent des indicateurs fiables, historisés et rafraîchis régulièrement, sans toucher à la base de production.",
-        en: "A supermarket records orders continuously, but its teams want reliable, historised indicators refreshed regularly, without touching the production database."
+        fr: "Un réseau de 25 supercentres canadiens simulés enregistre des ventes en continu. L'analyse, elle, a besoin de chiffres stables, historisés et mis à jour à heure fixe, sans toucher à la base des magasins. Projet pédagogique, sans lien avec Walmart Inc. ; toutes les données sont synthétiques.",
+        en: "A network of 25 simulated Canadian supercentres records sales continuously. Analysis needs stable, historised figures updated on schedule, without touching the stores' database. Learning project, unrelated to Walmart Inc.; all data is synthetic."
     },
     pains: {
-        fr: ["Deux rythmes incompatibles : écritures toutes les quelques secondes, analyse horaire.", "Rechargements complets lents et coûteux à chaque rafraîchissement.", "Aucune garantie de qualité : une donnée fausse arrive directement dans les rapports.", "Historique des prix, magasins et clients perdu à chaque mise à jour."],
-        en: ["Two incompatible rhythms: writes every few seconds, hourly analytics.", "Slow, costly full reloads on every refresh.", "No quality guarantee: bad data goes straight into reports.", "Price, store and customer history lost on every update."]
+        fr: ["Deux rythmes incompatibles : des écritures toutes les quelques secondes, une analyse par heure.", "Une vente change de statut après sa création : payée, annulée, retournée.", "Tout recharger à chaque fois est lent et coûteux.", "L'historique des prix, magasins et clients se perd à chaque mise à jour."],
+        en: ["Two incompatible rhythms: writes every few seconds, one analysis per hour.", "A sale changes status after it is created: paid, cancelled, returned.", "Reloading everything each time is slow and costly.", "Price, store and customer history is lost on every update."]
     },
-    solution: { fr: "Une capture de changements horaire vers un lakehouse Databricks, modélisé et testé par dbt avant publication.", en: "Hourly change capture into a Databricks lakehouse, modelled and tested by dbt before publication." },
-    result: { fr: "Un schéma en étoile Gold publié seulement si ses 131 tests passent, et supervisé de bout en bout.", en: "A Gold star schema published only if its 131 tests pass, monitored end to end." },
+    solution: { fr: "Une capture des changements chaque heure vers un lakehouse Databricks, transformé et testé par dbt, orchestré par Airflow.", en: "Hourly change capture into a Databricks lakehouse, transformed and tested by dbt, orchestrated by Airflow." },
+    result: { fr: "Un schéma en étoile Gold mis à jour chaque heure et protégé par 151 tests : une erreur en Silver arrête la chaîne avant Gold.", en: "A Gold star schema updated every hour and protected by 151 tests: an error in Silver stops the chain before Gold." },
     steps: [
-        { title: { fr: "Simuler le magasin", en: "Simulate the store" }, text: { fr: "Order Pulse (Flask) écrit des commandes cohérentes : 25 supercentres, horaires locaux, paniers de 1 à 5 articles, une seule transaction par commande.", en: "Order Pulse (Flask) writes coherent orders: 25 supercentres, local hours, 1–5 item baskets, one transaction per order." }, tech: ["Flask", "PostgreSQL", "Docker"] },
-        { title: { fr: "Capturer les changements", en: "Capture changes" }, text: { fr: "Un trigger pose un change_version monotone sur chaque insertion ou mise à jour ; c'est le curseur de l'ingestion.", en: "A trigger assigns a monotonic change_version on every insert or update; it is the ingestion cursor." }, tech: ["PostgreSQL"] },
-        { title: { fr: "Ingérer en Bronze", en: "Ingest to Bronze" }, text: { fr: "Toutes les heures, le DAG orchestrate lance ingest_cdc : lecture au-delà du watermark et MERGE idempotent dans bronze_local.", en: "Every hour, the orchestrate DAG runs ingest_cdc: read past the watermark and idempotent MERGE into bronze_local." }, tech: ["Airflow", "Celery", "Redis"] },
-        { title: { fr: "Nettoyer et conformer", en: "Clean and conform" }, text: { fr: "Six modèles Silver incrémentaux, puis obt_b : une ligne par article de commande avec toutes les jointures métier.", en: "Six incremental Silver models, then obt_b: one row per order item with every business join." }, tech: ["Databricks", "Delta Lake", "dbt"] },
-        { title: { fr: "Modéliser et tester", en: "Model and test" }, text: { fr: "Snapshots SCD2, sept dimensions et fact_orders ; 131 tests (clés, relations, montants, horaires, rôles). Un échec bloque la suite.", en: "SCD2 snapshots, seven dimensions and fact_orders; 131 tests (keys, relations, amounts, hours, roles). A failure stops the run." }, tech: ["dbt"] },
-        { title: { fr: "Restituer et superviser", en: "Serve and monitor" }, text: { fr: "Power BI lit le Gold via le SQL Warehouse ; Prometheus, Grafana et Loki suivent chaque étape avec des règles d'alerte.", en: "Power BI reads Gold through the SQL Warehouse; Prometheus, Grafana and Loki track each step with alert rules." }, tech: ["Power BI", "Prometheus", "Grafana"] }
+        { title: { fr: "Simuler le magasin", en: "Simulate the store" }, text: { fr: "Order Pulse (Flask) écrit une commande toutes les 10 secondes par défaut : horaires locaux, paniers de 1 à 7 lignes, clients fidèles à leur magasin. Après 3 minutes, 95 % des commandes sont payées et 5 % annulées ; quelques-unes sont retournées ensuite.", en: "Order Pulse (Flask) writes one order every 10 seconds by default: local hours, baskets of 1 to 7 lines, customers loyal to their store. After 3 minutes, 95% of orders are paid and 5% cancelled; a few are returned later." }, tech: ["Flask", "PostgreSQL", "Docker"] },
+        { title: { fr: "Numéroter les changements", en: "Number the changes" }, text: { fr: "Un trigger donne un change_version croissant à chaque insertion ou mise à jour des commandes ; c'est le curseur de l'ingestion.", en: "A trigger gives an increasing change_version to every insert or update on orders; it is the ingestion cursor." }, tech: ["PostgreSQL"] },
+        { title: { fr: "Copier vers Bronze", en: "Copy to Bronze" }, text: { fr: "Chaque heure, ingest_cdc relit les nouveautés avec une marge (1 000 versions ou 10 minutes) pour ne rien manquer, puis fait un MERGE sur la clé primaire. Si la base source a été recréée, il s'arrête sans rien écrire.", en: "Every hour, ingest_cdc rereads what is new with a margin (1,000 versions or 10 minutes) so nothing is missed, then runs a MERGE on the primary key. If the source database was recreated, it stops without writing anything." }, tech: ["Airflow", "Celery", "Redis"] },
+        { title: { fr: "Nettoyer et relier", en: "Clean and join" }, text: { fr: "Six modèles Silver incrémentaux, puis obt_b : une ligne par article de commande avec toutes les jointures métier.", en: "Six incremental Silver models, then obt_b: one row per order item with every business join." }, tech: ["Databricks", "Delta Lake", "dbt"] },
+        { title: { fr: "Tester et modéliser", en: "Test and model" }, text: { fr: "151 tests : clés, relations, montants, dates, statuts, règles métier. Les tests Silver bloquent la publication ; ceux de Gold passent après et signalent l'anomalie. Snapshots SCD2, sept dimensions et fact_orders.", en: "151 tests: keys, relations, amounts, dates, statuses, business rules. Silver tests block publication; Gold tests run afterwards and flag the anomaly. SCD2 snapshots, seven dimensions and fact_orders." }, tech: ["dbt"] },
+        { title: { fr: "Superviser et préparer l'analyse", en: "Monitor and prepare the analysis" }, text: { fr: "Prometheus, Loki et Grafana suivent le générateur, le pipeline et la fraîcheur des données. Pour Power BI, un guide décrit les 7 relations, les mesures DAX et les 9 pages ; le rapport reste à construire.", en: "Prometheus, Loki and Grafana follow the generator, the pipeline and data freshness. For Power BI, a guide describes the 7 relations, the DAX measures and the 9 pages; the report is still to be built." }, tech: ["Prometheus", "Loki", "Grafana", "Power BI"] }
     ],
     map: {
         stack: ["Docker Compose", "uv"],
         zones: [
             { id: "src", title: { fr: "Source (Docker)", en: "Source (Docker)" }, nodes: [
-                { id: "pulse", name: "Order Pulse", tech: "Flask", stack: ["Python"], note: { fr: "Génère les commandes", en: "Generates orders" } },
+                { id: "pulse", name: "Order Pulse", tech: "Flask", stack: ["Python"], note: { fr: "1 commande / 10 s", en: "1 order / 10 s" } },
                 { id: "pg", name: "PostgreSQL", tech: "PostgreSQL", note: { fr: "Schéma raw + trigger", en: "raw schema + trigger" } }
             ] },
             { id: "orch", title: { fr: "Orchestration", en: "Orchestration" }, nodes: [
-                { id: "af", name: "Airflow 3", tech: "Airflow", note: { fr: "DAG horaire", en: "Hourly DAG" } },
+                { id: "af", name: "Airflow 3", tech: "Airflow", note: { fr: "DAG horaire, 10 tâches", en: "Hourly DAG, 10 tasks" } },
                 { id: "redis", name: "Redis", tech: "Redis", note: { fr: "File de tâches", en: "Task queue" } },
                 { id: "celery", name: "Workers Celery", tech: "Celery", note: { fr: "CeleryExecutor", en: "CeleryExecutor" } },
-                { id: "dbt", name: "dbt", tech: "dbt", note: { fr: "Modèles + 131 tests", en: "Models + 131 tests" } }
+                { id: "dbt", name: "dbt", tech: "dbt", note: { fr: "Modèles + 151 tests", en: "Models + 151 tests" } }
             ] },
-            { id: "lake", title: { fr: "Lakehouse Databricks", en: "Databricks lakehouse" }, nodes: [
+            { id: "lake", title: { fr: "Databricks", en: "Databricks" }, nodes: [
                 { id: "bronze", name: "Bronze", tech: "Delta Lake", note: { fr: "bronze_local", en: "bronze_local" } },
                 { id: "silver", name: "Silver", tech: "Delta Lake", note: { fr: "Conformé, obt_b", en: "Conformed, obt_b" } },
                 { id: "gold", name: "Gold", tech: "Delta Lake", note: { fr: "Étoile + SCD2", en: "Star + SCD2" } }
             ] },
             { id: "use", title: { fr: "Usage & supervision", en: "Use & monitoring" }, nodes: [
-                { id: "bi", name: "Power BI", tech: "Power BI", note: { fr: "KPIs retail", en: "Retail KPIs" } },
+                { id: "bi", name: "Power BI", tech: "Power BI", note: { fr: "Rapport à construire", en: "Report to be built" } },
                 { id: "prom", name: "Prometheus", tech: "Prometheus", note: { fr: "Exporter maison", en: "Custom exporter" } },
                 { id: "loki", name: "Loki", tech: "Loki", note: { fr: "Logs via Alloy", en: "Logs via Alloy" } },
-                { id: "obs", name: "Grafana", tech: "Grafana", note: { fr: "4 dashboards, alertes", en: "4 dashboards, alerts" } }
+                { id: "obs", name: "Grafana", tech: "Grafana", note: { fr: "4 dashboards, 11 alertes", en: "4 dashboards, 11 alerts" } }
             ] }
         ],
         links: [
-            { from: "pulse", to: "pg", label: { fr: "INSERT", en: "INSERT" }, kind: "data" },
-            { from: "pg", to: "af", label: { fr: "lignes > watermark", en: "rows > watermark" }, kind: "data" },
+            { from: "pulse", to: "pg", label: { fr: "INSERT, UPDATE", en: "INSERT, UPDATE" }, kind: "data" },
+            { from: "pg", to: "af", label: { fr: "nouveautés + marge", en: "new rows + margin" }, kind: "data" },
             { from: "af", to: "bronze", label: { fr: "MERGE", en: "MERGE" }, kind: "data" },
             { from: "af", to: "dbt", label: { fr: "déclenche", en: "triggers" }, kind: "control" },
             { from: "dbt", to: "silver", label: { fr: "build", en: "build" }, kind: "control" },
             { from: "bronze", to: "silver", label: { fr: "incrémental", en: "incremental" }, kind: "data" },
-            { from: "silver", to: "gold", label: { fr: "si tests OK", en: "if tests pass" }, kind: "data" },
+            { from: "silver", to: "gold", label: { fr: "si tests Silver OK", en: "if Silver tests pass" }, kind: "data" },
             { from: "gold", to: "bi", label: { fr: "SQL Warehouse", en: "SQL Warehouse" }, kind: "data" },
             { from: "af", to: "redis", label: { fr: "tâches", en: "tasks" }, kind: "control" },
             { from: "redis", to: "celery", label: { fr: "distribue", en: "dispatches" }, kind: "control" },
@@ -291,19 +291,85 @@ DOC("walmart-streaming-flow", {
         ]
     },
     decisions: [
-        { choice: { fr: "Curseur change_version posé par trigger", en: "Trigger-assigned change_version cursor" }, why: { fr: "Ordre total des changements de commandes et d'articles, donc une ingestion incrémentale sans trou ni doublon.", en: "Total ordering of order and item changes, so incremental ingestion with no gaps or duplicates." } },
-        { choice: { fr: "Airflow pousse vers Bronze avec un MERGE", en: "Airflow pushes to Bronze with a MERGE" }, why: { fr: "Ingestion idempotente sans connecteur externe : rejouer une heure ne crée pas de doublons.", en: "Idempotent ingestion without an external connector: replaying an hour creates no duplicates." } },
-        { choice: { fr: "obt_b avant la table de faits", en: "obt_b before the fact table" }, why: { fr: "Toutes les jointures métier conformées au même endroit, au prix d'une table large reconstruite à chaque run.", en: "All conformed business joins in one place, at the cost of a wide table rebuilt each run." } },
-        { choice: { fr: "Dimensions courantes + historique SCD2 séparé", en: "Current dimensions + separate SCD2 history" }, why: { fr: "Une ligne par clé pour des relations BI simples, l'historique restant disponible pour l'audit.", en: "One row per key for simple BI relations, with history kept for audit." } },
-        { choice: { fr: "Fait au niveau de l'article", en: "Line-level fact" }, why: { fr: "Analyses exactes par produit et quantité ; les totaux de commande demandent des mesures BI soignées.", en: "Exact product and quantity analytics; order totals need careful BI measures." } }
+        { choice: { fr: "Un numéro de version plutôt que l'heure", en: "A version number rather than the time" }, why: { fr: "Deux ventes peuvent porter la même seconde, jamais le même numéro. La marge de relecture rattrape une transaction validée en retard, et le MERGE évite les doublons.", en: "Two sales can share the same second, never the same number. The reread margin catches a transaction committed late, and the MERGE avoids duplicates." } },
+        { choice: { fr: "Airflow pousse les données vers Databricks", en: "Airflow pushes the data to Databricks" }, why: { fr: "Databricks ne peut pas joindre une base qui tourne sur un poste local. Le pipeline fonctionne sans service externe, avec un débit limité par le SQL Warehouse.", en: "Databricks cannot reach a database running on a local machine. The pipeline works without an external service, with throughput limited by the SQL Warehouse." } },
+        { choice: { fr: "Une heure plutôt que Kafka", en: "One hour rather than Kafka" }, why: { fr: "L'analyse des ventes n'a pas besoin de la seconde. En échange, une vente met jusqu'à environ 70 minutes pour atteindre Gold.", en: "Sales analysis does not need the second. In exchange, a sale takes up to about 70 minutes to reach Gold." } },
+        { choice: { fr: "obt_b avant la table de faits", en: "obt_b before the fact table" }, why: { fr: "Toutes les jointures métier au même endroit, au prix d'une table large reconstruite à chaque exécution.", en: "All business joins in one place, at the cost of a wide table rebuilt on every run." } },
+        { choice: { fr: "Dimensions courantes et historique à part", en: "Current dimensions, history kept apart" }, why: { fr: "Une ligne par clé pour des relations simples dans le rapport ; l'historique SCD2 reste disponible pour l'audit.", en: "One row per key for simple relations in the report; SCD2 history stays available for audit." } }
     ],
     results: {
-        fr: ["Données Gold publiées seulement après 131 tests réussis.", "Historique complet des clients, produits, magasins et employés grâce aux snapshots SCD2.", "Plateforme reproductible : Docker Compose, lockfile uv, configuration par variables d'environnement.", "Chaque étape visible dans 4 dashboards Grafana avec alertes."],
-        en: ["Gold data published only after 131 passing tests.", "Full customer, product, store and employee history through SCD2 snapshots.", "Reproducible platform: Docker Compose, uv lockfile, environment-driven configuration.", "Every step visible in 4 Grafana dashboards with alerts."]
+        fr: ["Une erreur détectée en Silver n'atteint jamais Gold ; une erreur détectée en Gold est signalée après publication.", "Une exécution complète dure environ 11 minutes.", "Historique des clients, produits, magasins, employés et commandes grâce à 5 snapshots SCD2.", "Une page interactive du dépôt fait passer une commande dans le pipeline, étape par étape."],
+        en: ["An error found in Silver never reaches Gold; an error found in Gold is flagged after publication.", "A full run takes about 11 minutes.", "Customer, product, store, employee and order history through 5 SCD2 snapshots.", "An interactive page in the repository walks an order through the pipeline, step by step."]
     },
     next: {
-        fr: ["Le débit est borné par le SQL Warehouse : adapté aux volumes de démonstration.", "Analyses « à date » via une jointure aux snapshots.", "Passage possible à un connecteur CDC managé pour de plus gros volumes."],
-        en: ["Throughput is bounded by the SQL Warehouse: suited to demo volumes.", "\"As-of\" analysis needs a join to the snapshots.", "A managed CDC connector could take over for larger volumes."]
+        fr: ["Construire et valider le rapport Power BI.", "Tester Gold avant de publier, pas après.", "Prendre en compte les suppressions : une ligne effacée dans PostgreSQL reste dans Bronze.", "Ajouter des tests Python, une CI et l'envoi des alertes."],
+        en: ["Build and validate the Power BI report.", "Test Gold before publishing, not after.", "Handle deletions: a row removed from PostgreSQL stays in Bronze.", "Add Python tests, CI and alert delivery."]
+    }
+});
+
+DOC("lotguard", {
+    context: {
+        fr: "Un projet d'apprentissage sur les contrats de données. Une équipe e-commerce calcule son chiffre d'affaires à partir d'un CSV livré chaque jour. Avant de le charger dans l'entrepôt, il faut savoir si le lot est acceptable, et pouvoir le prouver. Toutes les données sont fictives.",
+        en: "A learning project on data contracts. An e-commerce team computes its revenue from a CSV delivered every day. Before loading it into the warehouse, they need to know whether the batch is acceptable, and be able to prove it. All data is fictitious."
+    },
+    pains: {
+        fr: ["Un doublon gonfle le chiffre d'affaires, un client inconnu le fausse.", "Des limites écrites dans le code sont invisibles pour le responsable des données.", "Un simple « erreur » ne dit pas si la commande est fausse ou si le contrôle n'a pas pu se faire."],
+        en: ["A duplicate inflates revenue, an unknown customer distorts it.", "Limits written in code are invisible to the data owner.", "A plain \"error\" does not say whether the order is wrong or the check could not run."]
+    },
+    solution: { fr: "Les règles vivent dans un contrat YAML relu comme un document. Python valide ce contrat, contrôle le lot et répond par un code de sortie que la CI sait lire.", en: "Rules live in a YAML contract that is reviewed like a document. Python validates the contract, checks the batch and answers with an exit code that CI can read." },
+    result: { fr: "Un lot sain passe, un lot douteux est chargé et signalé, un lot faux est bloqué, avec la position de chaque ligne fautive.", en: "A clean batch passes, a doubtful one is loaded and flagged, a wrong one is blocked, with the position of every faulty row." },
+    steps: [
+        { title: { fr: "Écrire le contrat", en: "Write the contract" }, text: { fr: "Six règles sur les commandes : identifiant présent et unique, statut connu, canal attendu, montant entre 0 et 50 000 centimes, client existant. Chacune signale (warn) ou bloque (error).", en: "Six rules on orders: identifier present and unique, known status, expected channel, amount between 0 and 50,000 cents, existing customer. Each one flags (warn) or blocks (error)." }, tech: ["YAML"] },
+        { title: { fr: "Valider le contrat", en: "Validate the contract" }, text: { fr: "Lecture YAML sûre, puis JSON Schema, puis des contrôles que le schéma ne sait pas faire : bornes inversées ou entier écrit 0.0.", en: "Safe YAML reading, then JSON Schema, then checks the schema cannot do: reversed bounds or an integer written as 0.0." }, tech: ["JSON Schema", "Python"] },
+        { title: { fr: "Contrôler le lot", en: "Check the batch" }, text: { fr: "Chaque règle parcourt le CSV. Un montant doit d'abord s'écrire en chiffres, ensuite respecter ses bornes. Un client doit exister dans le fichier voisin du lot.", en: "Each rule goes through the CSV. An amount must first be written in digits, then respect its bounds. A customer must exist in the file next to the batch." }, tech: ["Python"] },
+        { title: { fr: "Décider", en: "Decide" }, text: { fr: "Un rapport JSON et un code : 0 pour charger, 1 pour bloquer, 2 quand le contrat, le lot ou le référentiel est inutilisable.", en: "A JSON report and a code: 0 to load, 1 to block, 2 when the contract, batch or reference file is unusable." }, tech: ["JSON"] },
+        { title: { fr: "Prouver", en: "Prove it" }, text: { fr: "66 tests rapides et une recette de 26 cas qui ne change jamais. GitHub Actions relance les mêmes contrôles à chaque envoi, avec des dépendances verrouillées par uv.", en: "66 quick tests and an acceptance suite of 26 cases that never changes. GitHub Actions runs the same checks on every push, with dependencies locked by uv." }, tech: ["pytest", "Ruff", "uv", "GitHub Actions"] }
+    ],
+    map: {
+        zones: [
+            { id: "in", title: { fr: "Entrées", en: "Inputs" }, nodes: [
+                { id: "contract", name: "Contrat", tech: "YAML", note: { fr: "release.yaml, 6 règles", en: "release.yaml, 6 rules" } },
+                { id: "batch", name: "Lot de commandes", tech: "CSV", note: { fr: "clean, warning, incident", en: "clean, warning, incident" } },
+                { id: "ref", name: "Référentiel clients", tech: "CSV", note: { fr: "customers.csv", en: "customers.csv" } }
+            ] },
+            { id: "core", title: { fr: "LotGuard", en: "LotGuard" }, stack: ["Python", "uv"], nodes: [
+                { id: "config", name: "Validation du contrat", tech: "JSON Schema", note: { fr: "config.py", en: "config.py" } },
+                { id: "engine", name: "Moteur de règles", tech: "Python", note: { fr: "engine.py, 5 types", en: "engine.py, 5 kinds" } }
+            ] },
+            { id: "out", title: { fr: "Décision", en: "Decision" }, nodes: [
+                { id: "report", name: "Rapport", tech: "JSON", note: { fr: "positions, sans données", en: "positions, no data" } },
+                { id: "code", name: "Code de sortie", tech: "Python", note: { fr: "0, 1 ou 2", en: "0, 1 or 2" } }
+            ] },
+            { id: "proof", title: { fr: "Preuves", en: "Proof" }, nodes: [
+                { id: "tests", name: "Tests et recette", tech: "pytest", stack: ["Ruff"], note: { fr: "66 + 26 cas", en: "66 + 26 cases" } },
+                { id: "ci", name: "GitHub Actions", tech: "GitHub Actions", note: { fr: "à chaque envoi", en: "on every push" } }
+            ] }
+        ],
+        links: [
+            { from: "contract", to: "config", label: { fr: "lecture sûre", en: "safe reading" }, kind: "data" },
+            { from: "config", to: "engine", label: { fr: "règles validées", en: "validated rules" }, kind: "control" },
+            { from: "batch", to: "engine", label: { fr: "lignes", en: "rows" }, kind: "data" },
+            { from: "ref", to: "engine", label: { fr: "clés connues", en: "known keys" }, kind: "data" },
+            { from: "engine", to: "report", label: { fr: "lignes fautives", en: "faulty rows" }, kind: "data" },
+            { from: "report", to: "code", label: { fr: "statut", en: "status" }, kind: "control" },
+            { from: "config", to: "code", label: { fr: "invalide : 2", en: "invalid: 2" }, kind: "control" },
+            { from: "tests", to: "engine", label: { fr: "vérifie", en: "checks" }, kind: "monitor" },
+            { from: "ci", to: "tests", label: { fr: "lance", en: "runs" }, kind: "monitor" }
+        ]
+    },
+    decisions: [
+        { choice: { fr: "Les règles en YAML, pas dans le code", en: "Rules in YAML, not in the code" }, why: { fr: "Changer un mot, de warn à error, suffit à bloquer un lot qui passait. La différence se lit dans une revue, sans connaître Python.", en: "Changing one word, from warn to error, is enough to block a batch that used to pass. The difference can be read in a review, without knowing Python." } },
+        { choice: { fr: "Un code 2 à part", en: "A separate code 2" }, why: { fr: "Client inconnu : la commande est fausse, code 1. Référentiel absent : on ne peut rien conclure, code 2. Confondre les deux accuserait des commandes peut-être correctes.", en: "Unknown customer: the order is wrong, code 1. Missing reference file: nothing can be concluded, code 2. Mixing them up would blame orders that may be correct." } },
+        { choice: { fr: "Un rapport sans les données", en: "A report without the data" }, why: { fr: "Il ne donne que la position des lignes, donc il peut circuler dans les journaux de CI sans exposer une commande.", en: "It only gives row positions, so it can travel through CI logs without exposing an order." } },
+        { choice: { fr: "Des montants en centimes entiers", en: "Amounts in whole cents" }, why: { fr: "Pas d'arrondi flottant, et une écriture ambiguë comme 12.5 ou 1e0 est refusée avant toute comparaison.", en: "No floating-point rounding, and an ambiguous form such as 12.5 or 1e0 is refused before any comparison." } }
+    ],
+    results: {
+        fr: ["Sur le lot d'exemple « incident » : 8 violations repérées sur 4 commandes, code 1.", "92 cas de test : sous Windows, 89 réussissent et 3 sont ignorés faute de droits sur les liens symboliques ; sur GitHub, sous Ubuntu, 91 réussissent et 1 est ignoré.", "Une démo de 90 secondes et un guide illustré accompagnent le dépôt."],
+        en: ["On the sample \"incident\" batch: 8 violations found on 4 orders, code 1.", "92 test cases: on Windows, 89 pass and 3 are skipped for lack of rights on symbolic links; on GitHub, under Ubuntu, 91 pass and 1 is skipped.", "A 90-second demo and an illustrated guide come with the repository."]
+    },
+    next: {
+        fr: ["Le lot est lu entièrement en mémoire : pour de gros volumes, il faudrait le traiter en flux.", "Un seul lot à la fois, et aucun chargement dans un entrepôt.", "Brancher le code de sortie dans un vrai pipeline, devant l'étape de chargement."],
+        en: ["The batch is read entirely in memory: large volumes would need streaming.", "One batch at a time, and nothing is loaded into a warehouse.", "Plug the exit code into a real pipeline, in front of the loading step."]
     }
 });
 
@@ -435,7 +501,7 @@ DOC("kafka-hdfs", {
         en: ["Producer and consumer moving at different speeds.", "Risk of losing events if the consumer slows down.", "Heavy stack (Kafka, Hadoop, YARN) hard to set up reproducibly."]
     },
     solution: { fr: "Kafka découple le producteur du consommateur, HDFS assure la persistance, Docker Compose décrit toute la stack sur EC2.", en: "Kafka decouples producer and consumer, HDFS provides persistence, Docker Compose describes the whole stack on EC2." },
-    result: { fr: "100 000 événements publiés et écrits dans HDFS, sur 9 services supervisés via leurs interfaces web.", en: "100,000 events published and written to HDFS, across 9 services monitored through their web UIs." },
+    result: { fr: "100 000 événements publiés et écrits dans HDFS, sur 9 services supervisés via leurs interfaces web.", en: "100,000 events published and written to HDFS, across 9 services monitored through their web UIs." },
     steps: [
         { title: { fr: "Préparer l'infrastructure", en: "Prepare the infrastructure" }, text: { fr: "Instance EC2 t2.large sous Ubuntu, groupe de sécurité limité aux ports nécessaires (SSH, NameNode, YARN, Kafka UI).", en: "EC2 t2.large Ubuntu instance, security group limited to the needed ports (SSH, NameNode, YARN, Kafka UI)." }, tech: ["AWS EC2"] },
         { title: { fr: "Décrire la stack", en: "Describe the stack" }, text: { fr: "9 services Docker Compose : NameNode, DataNode, ResourceManager, NodeManager, ZooKeeper, Kafka, Kafka UI, producteur, consommateur.", en: "9 Docker Compose services: NameNode, DataNode, ResourceManager, NodeManager, ZooKeeper, Kafka, Kafka UI, producer, consumer." }, tech: ["Docker"] },
@@ -447,7 +513,7 @@ DOC("kafka-hdfs", {
         stack: ["Docker Compose", "AWS EC2"],
         zones: [
             { id: "src", title: { fr: "Production", en: "Production" }, nodes: [
-                { id: "json", name: "hb-data.json", tech: "JSON", note: { fr: "100 000 événements", en: "100,000 events" } },
+                { id: "json", name: "hb-data.json", tech: "JSON", note: { fr: "100 000 événements", en: "100,000 events" } },
                 { id: "prod", name: "Producteur", tech: "Python", note: { fr: "Python", en: "Python" } }
             ] },
             { id: "bus", title: { fr: "Transport", en: "Transport" }, nodes: [
@@ -832,65 +898,75 @@ DOC("olist-audit", {
 
 DOC("fraud-telecom", {
     context: {
-        fr: "Un opérateur mobile marocain subit plusieurs fraudes à la fois : appels surtaxés internationaux (IRSF), SIM swap, spam SMS, réseaux organisés, mobile money et SIM volées. Chaque fraude laisse une signature différente.",
-        en: "A Moroccan mobile operator faces several frauds at once: international revenue share fraud (IRSF), SIM swap, SMS spam, organised rings, mobile money and stolen SIMs. Each leaves a different signature."
+        fr: "Un opérateur mobile subit plusieurs fraudes à la fois : appels vers des numéros surtaxés à l'étranger (IRSF), SIM swap, SIM volées, campagnes de SMS frauduleux, réseaux de comptes complices et abus du mobile money. Le projet les étudie sur un opérateur marocain simulé : aucune donnée réelle n'est utilisée.",
+        en: "A mobile operator faces several frauds at once: calls to premium numbers abroad (IRSF), SIM swap, stolen SIMs, fraudulent SMS campaigns, rings of accomplice accounts and mobile money abuse. The project studies them on a simulated Moroccan operator: no real data is used."
     },
     pains: {
-        fr: ["Un seul modèle ne capte pas des fraudes aussi différentes.", "Les fraudes en réseau sont invisibles quand on regarde chaque abonné isolément.", "L'alerte doit tomber pendant l'appel, pas le lendemain."],
-        en: ["One model can't catch such different frauds.", "Ring frauds are invisible when each subscriber is looked at in isolation.", "The alert must fire during the call, not the next day."]
+        fr: ["Un client qui voyage ou qui travaille la nuit ressemble à un fraudeur.", "Un classifieur ne reconnaît que les fraudes qu'il a apprises.", "Des comptes complices semblent normaux tant qu'on les regarde un par un."],
+        en: ["A customer who travels or works at night looks like a fraudster.", "A classifier only recognises the frauds it has learned.", "Accomplice accounts look normal as long as they are viewed one by one."]
     },
-    solution: { fr: "Un ensemble de modèles (classiques, autoencoder, graphe) servi en temps réel sur un flux Kafka.", en: "An ensemble of models (classic, autoencoder, graph) served in real time on a Kafka stream." },
-    result: { fr: "AUC jusqu'à 0,998 et une latence p95 inférieure à 56 ms, avec un dashboard d'alertes.", en: "AUC up to 0.998 and p95 latency under 56 ms, with an alert dashboard." },
+    solution: { fr: "Trois approches réunies : un classifieur pour les fraudes connues, un ensemble d'anomalies pour les comportements inédits et GraphSAGE pour les comptes liés. Le résultat tient en trois niveaux : normal, à vérifier, fraude.", en: "Three approaches together: a classifier for known frauds, an anomaly ensemble for new behaviour and GraphSAGE for linked accounts. The result has three levels: normal, to review, fraud." },
+    result: { fr: "Sur les semaines de test, 83 % des alertes FRAUD sur les appels et SMS sont justes et couvrent 65 % des événements frauduleux, en 7,4 ms par événement.", en: "On the test weeks, 83% of FRAUD alerts on calls and SMS are right and cover 65% of fraudulent events, in 7.4 ms per event." },
     steps: [
-        { title: { fr: "Générer des données réalistes", en: "Generate realistic data" }, text: { fr: "100 000 CDR et 50 000 transactions synthétiques couvrant les 6 typologies de fraude.", en: "100,000 synthetic CDRs and 50,000 transactions covering the 6 fraud types." }, tech: ["Python"] },
-        { title: { fr: "Préparer et enrichir", en: "Prepare and enrich" }, text: { fr: "ETL : normalisation E.164, validation de schéma, enrichissement temporel ; stockage en Parquet.", en: "ETL: E.164 normalisation, schema validation, time enrichment; stored as Parquet." }, tech: ["pandas"] },
-        { title: { fr: "Construire 58 features", en: "Build 58 features" }, text: { fr: "Vélocité des appels, géographie, comportement de l'abonné et indicateurs issus du graphe d'appels.", en: "Call velocity, geography, subscriber behaviour and call-graph indicators." }, tech: [] },
-        { title: { fr: "Entraîner trois familles de modèles", en: "Train three model families" }, text: { fr: "IsolationForest, LOF et OCSVM ; autoencoder PyTorch ; GraphSAGE sur le graphe des appels.", en: "IsolationForest, LOF and OCSVM; PyTorch autoencoder; GraphSAGE on the call graph." }, tech: ["scikit-learn", "PyTorch"] },
-        { title: { fr: "Combiner les scores", en: "Combine scores" }, text: { fr: "Score d'ensemble pondéré : 35 % classique, 40 % autoencoder, 25 % GNN, avec un seuil de décision configurable.", en: "Weighted ensemble score: 35% classic, 40% autoencoder, 25% GNN, with a configurable decision threshold." }, tech: [] },
-        { title: { fr: "Servir en temps réel", en: "Serve in real time" }, text: { fr: "Chaîne Kafka producteur → feature-processor → fraud-scorer, API FastAPI, Prometheus et Alertmanager, 7 services Docker.", en: "Kafka chain producer → feature-processor → fraud-scorer, FastAPI API, Prometheus and Alertmanager, 7 Docker services." }, tech: ["Kafka", "FastAPI", "Docker"] }
+        { title: { fr: "Simuler l'activité", en: "Simulate the activity" }, text: { fr: "13 semaines, 100 000 appels, SMS et sessions, 50 000 transactions. Six fraudes, et des clients honnêtes difficiles à distinguer, sans lesquels une seule règle suffirait.", en: "13 weeks, 100,000 calls, SMS and data sessions, 50,000 transactions. Six frauds, plus honest customers who are hard to tell apart, without whom a single rule would be enough." }, tech: ["Python"] },
+        { title: { fr: "Calculer 25 variables", en: "Compute 25 features" }, text: { fr: "Chaque événement est décrit par les 24 dernières heures du compte : volume, contacts, déplacements, destinations, retraits d'argent. Seuls les événements passés comptent.", en: "Each event is described by the account's last 24 hours: volume, contacts, travel, destinations, cash withdrawals. Only past events count." }, tech: ["pandas"] },
+        { title: { fr: "Entraîner et régler dans le temps", en: "Train and tune over time" }, text: { fr: "Apprentissage sur les semaines 1 à 8, seuils fixés sur les semaines 9 et 10, mesures sur les semaines 11 à 13. Le futur ne sert jamais à prédire le passé.", en: "Training on weeks 1 to 8, thresholds set on weeks 9 and 10, measurements on weeks 11 to 13. The future is never used to predict the past." }, tech: ["scikit-learn", "PyTorch"] },
+        { title: { fr: "Relier les comptes", en: "Link the accounts" }, text: { fr: "Chaque semaine devient un graphe d'appels et de transferts. GraphSAGE donne un risque par compte, comparé au même réseau privé des liens.", en: "Each week becomes a graph of calls and transfers. GraphSAGE gives a risk per account, compared with the same network without the links." }, tech: ["PyTorch"] },
+        { title: { fr: "Servir en direct", en: "Serve live" }, text: { fr: "Une API FastAPI avec tableau de bord, et un worker Kafka qui publie les alertes. Il ne valide sa lecture qu'une fois les alertes livrées : une panne peut en répéter une, jamais en perdre.", en: "A FastAPI API with a dashboard, and a Kafka worker that publishes alerts. It only commits its position once alerts are delivered: a crash can repeat one, never lose one." }, tech: ["FastAPI", "Kafka", "Pydantic"] },
+        { title: { fr: "Tester et surveiller", en: "Test and monitor" }, text: { fr: "La CI teste sur un vrai Kafka puis démarre toute la pile Docker. Prometheus suit les décisions, et un indice PSI signale quand les données s'éloignent de celles de l'entraînement.", en: "CI tests against a real Kafka, then starts the whole Docker stack. Prometheus tracks decisions, and a PSI index flags when data drifts away from the training data." }, tech: ["pytest", "GitHub Actions", "Docker", "Prometheus"] }
     ],
     map: {
-        stack: ["Docker", "pytest"],
+        stack: ["Docker Compose", "GitHub Actions", "pytest"],
         zones: [
-            { id: "src", title: { fr: "Événements", en: "Events" }, nodes: [{ id: "prod", name: "cdr-producer", tech: "Python", note: { fr: "Appels, SMS, paiements", en: "Calls, SMS, payments" } }] },
-            { id: "stream", title: { fr: "Flux Kafka", en: "Kafka stream" }, nodes: [
-                { id: "feat", name: "feature-processor", tech: "Kafka", note: { fr: "58 features", en: "58 features" } },
-                { id: "score", name: "fraud-scorer", tech: "Kafka", note: { fr: "Score d'ensemble", en: "Ensemble score" } }
+            { id: "src", title: { fr: "Événements", en: "Events" }, nodes: [
+                { id: "sim", name: "Simulateur", tech: "Python", note: { fr: "13 semaines, 6 fraudes", en: "13 weeks, 6 frauds" } },
+                { id: "kin", name: "Topic événements", tech: "Kafka", note: { fr: "appels et SMS", en: "calls and SMS" } }
+            ] },
+            { id: "feat", title: { fr: "Variables", en: "Features" }, nodes: [
+                { id: "vars", name: "Variables sur 24 h", tech: "pandas", note: { fr: "18 appels, 7 argent", en: "18 calls, 7 money" } },
+                { id: "graph", name: "Graphe hebdomadaire", tech: "pandas", note: { fr: "comptes et liens", en: "accounts and links" } }
             ] },
             { id: "models", title: { fr: "Modèles", en: "Models" }, nodes: [
-                { id: "cls", name: "IsolationForest · LOF · OCSVM", tech: "scikit-learn", note: { fr: "35 %", en: "35%" } },
-                { id: "ae", name: "Autoencoder", tech: "PyTorch", note: { fr: "40 %", en: "40%" } },
-                { id: "gnn", name: "GraphSAGE", tech: "PyTorch", note: { fr: "25 %", en: "25%" } }
+                { id: "clf", name: "Classifieur", tech: "scikit-learn", note: { fr: "arbres boostés", en: "boosted trees" } },
+                { id: "anom", name: "Ensemble d'anomalies", tech: "PyTorch", stack: ["scikit-learn"], note: { fr: "3 détecteurs", en: "3 detectors" } },
+                { id: "gnn", name: "GraphSAGE", tech: "PyTorch", note: { fr: "risque par compte", en: "risk per account" } }
             ] },
-            { id: "serve", title: { fr: "Service & supervision", en: "Serving & monitoring" }, nodes: [
-                { id: "api", name: "fraud-api", tech: "FastAPI", stack: ["Pydantic"], note: { fr: "Alertes + dashboard", en: "Alerts + dashboard" } },
-                { id: "prom", name: "Prometheus", tech: "Prometheus", note: { fr: "Latence, lag", en: "Latency, lag" } },
-                { id: "graf", name: "Grafana", tech: "Grafana", note: { fr: "Tableaux de bord", en: "Dashboards" } }
+            { id: "serve", title: { fr: "Service", en: "Service" }, nodes: [
+                { id: "score", name: "Moteur de décision", tech: "Python", note: { fr: "3 niveaux et signaux", en: "3 levels and signals" } },
+                { id: "api", name: "API et tableau de bord", tech: "FastAPI", stack: ["Pydantic"], note: { fr: "/score, /monitoring", en: "/score, /monitoring" } },
+                { id: "worker", name: "Worker d'alertes", tech: "Kafka", note: { fr: "telecom.fraud.alerts", en: "telecom.fraud.alerts" } },
+                { id: "prom", name: "Prometheus", tech: "Prometheus", note: { fr: "décisions, latence", en: "decisions, latency" } }
             ] }
         ],
         links: [
-            { from: "prod", to: "feat", label: { fr: "CDR", en: "CDRs" }, kind: "data" },
-            { from: "feat", to: "score", label: { fr: "features", en: "features" }, kind: "data" },
-            { from: "score", to: "cls", label: { fr: "inférence", en: "inference" }, kind: "control" },
-            { from: "score", to: "ae", label: { fr: "inférence", en: "inference" }, kind: "control" },
-            { from: "score", to: "gnn", label: { fr: "inférence", en: "inference" }, kind: "control" },
-            { from: "score", to: "api", label: { fr: "score ≥ seuil", en: "score ≥ threshold" }, kind: "data" },
-            { from: "score", to: "prom", label: { fr: "métriques", en: "metrics" }, kind: "monitor" },
-            { from: "prom", to: "graf", label: { fr: "métriques", en: "metrics" }, kind: "monitor" }
+            { from: "sim", to: "vars", label: { fr: "historique", en: "history" }, kind: "data" },
+            { from: "sim", to: "kin", label: { fr: "producteur", en: "producer" }, kind: "data" },
+            { from: "vars", to: "clf", label: { fr: "semaines 1 à 8", en: "weeks 1 to 8" }, kind: "data" },
+            { from: "vars", to: "anom", label: { fr: "trafic légitime", en: "legitimate traffic" }, kind: "data" },
+            { from: "vars", to: "graph", label: { fr: "par compte", en: "per account" }, kind: "data" },
+            { from: "graph", to: "gnn", label: { fr: "liens", en: "links" }, kind: "data" },
+            { from: "clf", to: "score", label: { fr: "décide FRAUD", en: "decides FRAUD" }, kind: "control" },
+            { from: "anom", to: "score", label: { fr: "ajoute SUSPICIOUS", en: "adds SUSPICIOUS" }, kind: "control" },
+            { from: "gnn", to: "score", label: { fr: "pour information", en: "for information" }, kind: "control" },
+            { from: "score", to: "api", label: { fr: "score et signaux", en: "score and signals" }, kind: "data" },
+            { from: "score", to: "worker", label: { fr: "décision", en: "decision" }, kind: "data" },
+            { from: "kin", to: "worker", label: { fr: "événements", en: "events" }, kind: "data" },
+            { from: "api", to: "prom", label: { fr: "métriques", en: "metrics" }, kind: "monitor" }
         ]
     },
     decisions: [
-        { choice: { fr: "Un ensemble plutôt qu'un modèle unique", en: "An ensemble instead of one model" }, why: { fr: "Chaque famille capte un type de fraude : anomalies ponctuelles, comportements atypiques, réseaux d'appels.", en: "Each family catches a fraud type: point anomalies, atypical behaviour, call rings." } },
-        { choice: { fr: "Un modèle de graphe", en: "A graph model" }, why: { fr: "Les réseaux de fraude se voient dans les relations entre numéros, pas dans un abonné isolé.", en: "Fraud rings show up in relations between numbers, not in a single subscriber." } },
-        { choice: { fr: "Scoring sur un flux Kafka", en: "Scoring on a Kafka stream" }, why: { fr: "La décision arrive pendant l'activité, avec une latence mesurée en continu.", en: "The decision arrives during the activity, with continuously measured latency." } }
+        { choice: { fr: "Un classifieur et un ensemble d'anomalies", en: "A classifier and an anomaly ensemble" }, why: { fr: "Le premier est précis sur les fraudes connues, le second remarque ce qui ne ressemble à rien de connu. Quand un type est retiré de l'historique, l'ensemble rattrape encore toutes les attaques IRSF et une partie des autres.", en: "The first is precise on known frauds, the second notices what looks like nothing known. When a type is removed from the history, the ensemble still catches every IRSF attack and part of the others." } },
+        { choice: { fr: "Le même code de variables partout", en: "The same feature code everywhere" }, why: { fr: "Une différence entre l'entraînement et la production fausse les scores sans prévenir. Un test compare les deux.", en: "A difference between training and production silently distorts scores. A test compares the two." } },
+        { choice: { fr: "Des mesures dans l'ordre du temps", en: "Measurements in time order" }, why: { fr: "Mélanger les semaines donnerait de meilleurs chiffres, mais faux. Les scores sont publiés avec leur intervalle de confiance et comparés à trois règles simples.", en: "Mixing the weeks would give better but false figures. Scores are published with their confidence interval and compared with three simple rules." } },
+        { choice: { fr: "Le graphe informe, il ne décide pas", en: "The graph informs, it does not decide" }, why: { fr: "Son risque est calculé une fois par semaine : trop tard pour trancher un appel, utile pour ouvrir un dossier.", en: "Its risk is computed once a week: too late to rule on a call, useful to open a case." } }
     ],
     results: {
-        fr: ["AUC de 0,9933 (classique), 0,9984 (autoencoder) et 1,0 (GNN) sur les données de test.", "Latence p95 inférieure à 56 ms sur la chaîne de scoring.", "Pipeline complet lancé en une commande : 14 étapes, de la génération à l'API."],
-        en: ["AUC of 0.9933 (classic), 0.9984 (autoencoder) and 1.0 (GNN) on test data.", "p95 latency under 56 ms on the scoring chain.", "Full pipeline launched in one command: 14 steps, from generation to the API."]
+        fr: ["Appels et SMS : ROC-AUC de 0,969 (intervalle à 95 % : 0,954 à 0,982). Mobile money : 0,985 (0,976 à 0,993).", "Alertes FRAUD sur les appels et SMS : 83,0 % de précision, 65,4 % de rappel et 0,54 % de faux positifs. Trois règles simples font 57,8 %, 45,5 % et 1,34 %.", "Les liens entre comptes font passer la précision moyenne de GraphSAGE de 0,81 à 0,91.", "7,4 ms par événement en médiane, 11,6 ms au 99e centile, environ 21 000 événements par seconde en lot (PC à 16 processeurs logiques, hors réseau).", "Une démo en ligne rejoue cinq scénarios avec les scores du modèle."],
+        en: ["Calls and SMS: ROC-AUC of 0.969 (95% interval: 0.954 to 0.982). Mobile money: 0.985 (0.976 to 0.993).", "FRAUD alerts on calls and SMS: 83.0% precision, 65.4% recall and 0.54% false positives. Three simple rules get 57.8%, 45.5% and 1.34%.", "Links between accounts raise GraphSAGE's average precision from 0.81 to 0.91.", "7.4 ms per event at the median, 11.6 ms at the 99th percentile, about 21,000 events per second in batch (PC with 16 logical processors, network excluded).", "An online demo replays five scenarios with the model's scores."]
     },
     next: {
-        fr: ["Données synthétiques : à valider sur des CDR réels (format ASN.1).", "Rapports d'alerte générés par LLM, export vers un SIEM, base TimescaleDB."],
-        en: ["Synthetic data: to be validated on real CDRs (ASN.1 format).", "LLM-generated alert reports, SIEM export, TimescaleDB storage."]
+        fr: ["Le simulateur fixe la difficulté : un vrai fraudeur s'adapte, et les attaques de test sont peu nombreuses (6 à 18 par type).", "Une SIM volée d'un genre nouveau passerait inaperçue.", "Partager l'historique de 24 heures entre plusieurs instances, aujourd'hui gardé en mémoire.", "Ajouter une authentification à l'API avant toute exposition."],
+        en: ["The simulator sets the difficulty: a real fraudster adapts, and test attacks are few (6 to 18 per type).", "A new kind of stolen-SIM fraud would go unnoticed.", "Share the 24-hour history across instances; it is kept in memory today.", "Add authentication to the API before exposing it."]
     }
 });
 
@@ -1580,14 +1656,15 @@ DOC("stageensa", {
     result: { fr: "Le parcours complet, de l'offre au procès-verbal, dans un seul dossier partagé, avec 48 règles métier reliées au code et aux tests.", en: "The full journey, from offer to minutes, in one shared file, with 48 business rules traced to code and tests." },
     steps: [
         { title: { fr: "Analyser", en: "Analyse" }, text: { fr: "36 fonctionnalités et 48 règles tirées de l'énoncé, puis 7 diagrammes UML : cas d'utilisation, classes, séquences, activités, états, modèle relationnel et composants.", en: "36 features and 48 rules taken from the brief, then 7 UML diagrams: use cases, classes, sequences, activities, states, relational model and components." }, tech: [] },
-        { title: { fr: "Modéliser les données", en: "Model the data" }, text: { fr: "38 tables MySQL créées par Flyway. Contraintes CHECK, clés étrangères et index uniques font tenir les invariants même en accès concurrent.", en: "38 MySQL tables created by Flyway. CHECK constraints, foreign keys and unique indexes keep invariants true even under concurrent access." }, tech: ["MySQL", "Flyway"] },
+        { title: { fr: "Modéliser les données", en: "Model the data" }, text: { fr: "40 tables MySQL créées par quatre migrations Flyway. Contraintes CHECK, clés étrangères et index uniques font tenir les invariants même en accès concurrent.", en: "40 MySQL tables created by four Flyway migrations. CHECK constraints, foreign keys and unique indexes keep invariants true even under concurrent access." }, tech: ["MySQL", "Flyway"] },
         { title: { fr: "Coder les règles", en: "Code the rules" }, text: { fr: "Contrôleurs minces et services transactionnels par fonctionnalité. Chaque transition d'état est vérifiée par le serveur, et les verrous SELECT … FOR UPDATE sont pris dans un ordre fixe.", en: "Thin controllers and transactional services per feature. Every state transition is checked by the server, and SELECT … FOR UPDATE locks are taken in a fixed order." }, tech: ["Java", "Spring Boot"] },
-        { title: { fr: "Sécuriser", en: "Secure" }, text: { fr: "Session avec cookie HttpOnly et protection CSRF, mots de passe BCrypt, contrôle par rôle puis par périmètre, historique d'audit de chaque décision.", en: "Session with an HttpOnly cookie and CSRF protection, BCrypt passwords, role then scope checks, audit history of every decision." }, tech: ["Spring Boot"] },
+        { title: { fr: "Sécuriser", en: "Secure" }, text: { fr: "Session avec cookie HttpOnly et protection CSRF, mots de passe BCrypt, invitations par lien à usage unique, contrôle par rôle puis par périmètre, historique d'audit de chaque décision.", en: "Session with an HttpOnly cookie and CSRF protection, BCrypt passwords, invitations through one-time links, role then scope checks, audit history of every decision." }, tech: ["Spring Boot"] },
         { title: { fr: "Construire les écrans", en: "Build the screens" }, text: { fr: "Un module React par profil. Chaque écran dit où en est le dossier, qui doit agir et avant quelle date, y compris sur un téléphone de 375 px.", en: "One React module per role. Every screen says where the file stands, who must act and by when, including on a 375 px phone." }, tech: ["React", "TypeScript"] },
-        { title: { fr: "Ajouter l'assistant", en: "Add the assistant" }, text: { fr: "Spring lance un processus Python privé. Il cherche dans un index Chroma du règlement, NVIDIA NIM choisit au plus deux extraits, et la réponse cite sa source ou dit « Je ne sais pas ».", en: "Spring starts a private Python process. It searches a Chroma index of the rules, NVIDIA NIM picks at most two excerpts, and the answer cites its source or says \"I don't know\"." }, tech: ["Python", "Chroma", "NVIDIA NIM"] },
-        { title: { fr: "Tester", en: "Test" }, text: { fr: "Concurrence et règles testées sur MySQL réel, jamais en mémoire. Parcours Playwright sur quatre largeurs d'écran, avec un contrôle axe sans manquement WCAG 2.1 AA.", en: "Concurrency and rules tested on a real MySQL database, never in memory. Playwright journeys on four screen widths, with an axe check that finds no WCAG 2.1 AA violation." }, tech: ["Playwright", "Vitest", "Docker"] }
+        { title: { fr: "Ajouter l'assistant", en: "Add the assistant" }, text: { fr: "Spring lance un processus Python privé. Il cherche par mots (BM25) dans le règlement, sur la machine et sans réseau, NVIDIA NIM choisit au plus deux extraits, et la réponse cite sa source ou dit « Je ne sais pas ».", en: "Spring starts a private Python process. It searches the rules by keyword (BM25), on the machine and without network, NVIDIA NIM picks at most two excerpts, and the answer cites its source or says \"I don't know\"." }, tech: ["Python", "NVIDIA NIM"] },
+        { title: { fr: "Tester", en: "Test" }, text: { fr: "Concurrence et règles testées sur MySQL réel, jamais en mémoire. 74 parcours Playwright, avec un contrôle d'accessibilité axe. GitHub Actions rejoue les tests, compare le contrat d'API et cherche des secrets et des failles connues.", en: "Concurrency and rules tested on a real MySQL database, never in memory. 74 Playwright journeys, with an axe accessibility check. GitHub Actions replays the tests, compares the API contract and looks for secrets and known vulnerabilities." }, tech: ["Playwright", "Vitest", "Docker", "GitHub Actions"] }
     ],
     map: {
+        stack: ["GitHub Actions"],
         zones: [
             { id: "ui", title: { fr: "Interface", en: "Interface" }, stack: ["TypeScript"], nodes: [
                 { id: "spa", name: "Application React", tech: "React", note: { fr: "4 espaces, un par profil", en: "4 spaces, one per role" } },
@@ -1601,11 +1678,11 @@ DOC("stageensa", {
             ] },
             { id: "rag", title: { fr: "Assistant IA", en: "AI assistant" }, stack: ["Python"], nodes: [
                 { id: "proc", name: "Processus Passage", tech: "Python", note: { fr: "JSON par tubes privés", en: "JSON over private pipes" } },
-                { id: "chroma", name: "Index du règlement", tech: "Chroma", note: { fr: "12 voisins par cosinus", en: "12 cosine neighbours" } },
-                { id: "nim", name: "NVIDIA NIM", tech: "NVIDIA NIM", note: { fr: "embeddings et dialogue", en: "embeddings and chat" } }
+                { id: "corpus", name: "Règlement découpé", tech: "Python", note: { fr: "recherche locale BM25", en: "local BM25 search" } },
+                { id: "nim", name: "NVIDIA NIM", tech: "NVIDIA NIM", note: { fr: "choisit 2 extraits", en: "picks 2 excerpts" } }
             ] },
             { id: "data", title: { fr: "Données", en: "Data" }, stack: ["Docker"], nodes: [
-                { id: "db", name: "MySQL 8.4", tech: "MySQL", stack: ["Flyway"], note: { fr: "38 tables", en: "38 tables" } },
+                { id: "db", name: "MySQL 8.4", tech: "MySQL", stack: ["Flyway"], note: { fr: "40 tables", en: "40 tables" } },
                 { id: "mail", name: "Mailpit", tech: "Docker", note: { fr: "courriels de développement", en: "development email" } }
             ] }
         ],
@@ -1617,7 +1694,7 @@ DOC("stageensa", {
             { from: "jobs", to: "svc", label: { fr: "planifié", en: "scheduled" }, kind: "control" },
             { from: "svc", to: "mail", label: { fr: "file mail_outbox", en: "mail_outbox queue" }, kind: "data" },
             { from: "sec", to: "proc", label: { fr: "question du chat", en: "chat question" }, kind: "data" },
-            { from: "proc", to: "chroma", label: { fr: "recherche", en: "search" }, kind: "data" },
+            { from: "proc", to: "corpus", label: { fr: "recherche", en: "search" }, kind: "data" },
             { from: "proc", to: "nim", label: { fr: "choix des extraits", en: "excerpt selection" }, kind: "data" },
             { from: "e2e", to: "spa", label: { fr: "parcours testés", en: "tested journeys" }, kind: "monitor" }
         ]
@@ -1627,15 +1704,16 @@ DOC("stageensa", {
         { choice: { fr: "Le périmètre contrôlé dans les services, pas seulement sur les routes", en: "Scope checked in the services, not only on routes" }, why: { fr: "Le même contrôle protège les écrans, les fichiers, les exports CSV et les tableaux de bord.", en: "The same check protects screens, files, CSV exports and dashboards." } },
         { choice: { fr: "BigDecimal pour les notes", en: "BigDecimal for grades" }, why: { fr: "La mention se décide sur la valeur exacte ; l'arrondi ne sert qu'à l'affichage.", en: "The honour is decided on the exact value; rounding is only for display." } },
         { choice: { fr: "Une horloge injectée", en: "An injected clock" }, why: { fr: "Les échéances de 7 jours ou de 15 jours se testent sans attendre, et la démonstration reste reproductible.", en: "7-day and 15-day deadlines can be tested without waiting, and the demo stays reproducible." } },
-        { choice: { fr: "Un assistant isolé des données personnelles", en: "An assistant kept away from personal data" }, why: { fr: "Chroma ne contient que le règlement et les guides. Les chiffres personnels viennent des services Spring autorisés et restent sur le serveur.", en: "Chroma only holds the rules and guides. Personal figures come from authorised Spring services and stay on the server." } }
+        { choice: { fr: "Un assistant isolé des données personnelles", en: "An assistant kept away from personal data" }, why: { fr: "Sa recherche ne porte que sur le règlement et les guides. Les chiffres personnels viennent des services Spring autorisés et restent sur le serveur.", en: "It only searches the rules and guides. Personal figures come from authorised Spring services and stay on the server." } },
+        { choice: { fr: "Chercher sur la machine plutôt que par embeddings distants", en: "Search on the machine rather than through remote embeddings" }, why: { fr: "Le service d'embeddings de NVIDIA est tombé en panne le 22 décembre 2026 et bloquait l'assistant. La recherche par mots n'en dépend plus ; la recherche vectorielle avec Chroma reste une option.", en: "NVIDIA's embedding service failed on 22 December 2026 and blocked the assistant. Keyword search no longer depends on it; vector search with Chroma remains an option." } }
     ],
     results: {
-        fr: ["35 fonctionnalités sur 36 et les 48 règles métier conformes, chacune reliée à son code et à ses tests.", "73 tests backend, 18 tests Vitest et 30 tests Playwright ; aucun manquement axe WCAG 2.1 AA sur les pages testées.", "Une démonstration de 74 comptes fictifs et un rapport technique au format PFE."],
-        en: ["35 of 36 features and all 48 business rules compliant, each traced to its code and tests.", "73 backend tests, 18 Vitest tests and 30 Playwright tests; no axe WCAG 2.1 AA violation on the tested pages.", "A demo with 74 fictitious accounts and a technical report in final-year-project format."]
+        fr: ["35 fonctionnalités sur 36 et les 48 règles métier conformes, chacune reliée à son code et à ses tests.", "115 tests Java, 31 tests Vitest et 74 parcours Playwright sans échec le 23 décembre 2026, avec un contrôle d'accessibilité axe.", "Une démonstration de 74 comptes fictifs lancée par une seule commande, et un rapport technique au format PFE."],
+        en: ["35 of 36 features and all 48 business rules compliant, each traced to its code and tests.", "115 Java tests, 31 Vitest tests and 74 Playwright journeys with no failure on 23 December 2026, with an axe accessibility check.", "A demo with 74 fictitious accounts started by a single command, and a technical report in final-year-project format."]
     },
     next: {
-        fr: ["Déployer l'application sur un serveur de l'école.", "Envoyer de vrais courriels à la place de Mailpit.", "Partager les limites de débit entre plusieurs instances du serveur."],
-        en: ["Deploy the application on a school server.", "Send real emails instead of Mailpit.", "Share rate limits across several server instances."]
+        fr: ["Déployer l'application : elle tourne aujourd'hui en local, et Mailpit capture les courriels.", "Se connecter avec le compte de l'école.", "Signature électronique à la place du PDF signé puis déposé.", "Exporter le planning des soutenances vers un agenda."],
+        en: ["Deploy the application: it runs locally today, and Mailpit captures the emails.", "Sign in with the school account.", "Electronic signature instead of a signed PDF uploaded afterwards.", "Export the defence schedule to a calendar."]
     }
 });
 
@@ -1689,8 +1767,8 @@ DOC("pingpong-ai", {
         { choice: { fr: "Une conversation par agent, conservée entre les tours", en: "One conversation per agent, kept across rounds" }, why: { fr: "Le chef se souvient de ce qu'il a déjà vérifié, l'exécutant de ce qu'il a déjà fait.", en: "The lead remembers what it already checked, the worker what it already did." } }
     ],
     results: {
-        fr: ["Claude ou ChatGPT peut tenir chaque rôle, choisi au lancement.", "Un run interrompu reprend à la même étape avec --resume.", "Chaque échange est enregistré pour être relu."],
-        en: ["Claude or ChatGPT can take either role, chosen at launch.", "An interrupted run resumes at the same step with --resume.", "Every exchange is recorded for later review."]
+        fr: ["Claude ou ChatGPT peut tenir chaque rôle, choisi au lancement.", "Un run interrompu reprend à la même étape avec --resume.", "Chaque échange est enregistré pour être relu.", "Une démo interactive, à ouvrir dans le navigateur, rejoue une partie et compose la commande."],
+        en: ["Claude or ChatGPT can take either role, chosen at launch.", "An interrupted run resumes at the same step with --resume.", "Every exchange is recorded for later review.", "An interactive demo, opened in the browser, replays a game and builds the command."]
     },
     next: {
         fr: ["Lancer plusieurs exécutants en parallèle sur des parties indépendantes.", "Ajouter d'autres agents de code."],
@@ -1700,7 +1778,12 @@ DOC("pingpong-ai", {
 
 window.PORTFOLIO_DOCS_EN_NAMES = {
     "Application React": "React app", "Tests de bout en bout": "End-to-end tests", "Sécurité": "Security", "Services métier": "Business services", "Documents PDF": "PDF documents",
-    "Tâches planifiées": "Scheduled jobs", "Processus Passage": "Passage process", "Index du règlement": "Rules index",
+    "Tâches planifiées": "Scheduled jobs", "Processus Passage": "Passage process", "Règlement découpé": "Rules in passages",
+    "Simulateur": "Simulator", "Topic événements": "Events topic", "Variables sur 24 h": "24-hour features", "Graphe hebdomadaire": "Weekly graph",
+    "Classifieur": "Classifier", "Ensemble d'anomalies": "Anomaly ensemble", "Moteur de décision": "Decision engine",
+    "API et tableau de bord": "API and dashboard", "Worker d'alertes": "Alert worker",
+    "Contrat": "Contract", "Lot de commandes": "Order batch", "Référentiel clients": "Customer reference",
+    "Validation du contrat": "Contract validation", "Moteur de règles": "Rule engine", "Code de sortie": "Exit code", "Tests et recette": "Tests and acceptance",
     "Réglages et prompts": "Settings and prompts", "Dossier de travail": "Working folder", "Journal du run": "Run log",
     "Copie staging": "Staging copy", "Base staging": "Staging database", "5 packages d'extraits": "5 extract packages", "Fichiers d'extraits": "Extract files",
     "Charger dimensions": "Load dimensions", "Charger ventes": "Load sales", "Contrôle SQL": "SQL check", "Cube Vente": "Vente cube", "3 rapports": "3 reports",

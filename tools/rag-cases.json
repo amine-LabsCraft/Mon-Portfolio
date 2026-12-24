@@ -1,4 +1,11 @@
 [
+  { "q": "C'est quoi LotGuard ?", "expect": ["lotguard"] },
+  { "q": "Which project validates CSV batches with a YAML data contract?", "expect": ["lotguard", "aws-jenkins-pipeline"] },
+  { "q": "Que veut dire le code de sortie 2 de LotGuard ?", "expect": ["lotguard"] },
+  { "q": "What is TelecomGuard?", "expect": ["fraud-telecom"] },
+  { "q": "Comment détecte-t-il une fraude jamais vue ?", "expect": ["fraud-telecom"] },
+  { "q": "Que se passe-t-il si un test Silver échoue dans Walmart Streaming Flow ?", "expect": ["walmart-streaming-flow"] },
+  { "q": "Comment l'assistant Passage de StageENSA trouve-t-il ses réponses ?", "expect": ["stageensa"] },
   { "q": "A-t-il développé une application Java avec Spring Boot ?", "expect": ["stageensa"] },
   { "q": "Which project manages internships and final-year projects?", "expect": ["stageensa"] },
   { "q": "Comment fait-il collaborer Claude et ChatGPT ?", "expect": ["pingpong-ai"] },
@@ -71,7 +78,7 @@
     "q": "and how is it deployed?",
     "history": [
       { "role": "user", "content": "Tell me about the mobile fraud detection project" },
-      { "role": "assistant", "content": "It detects fraud in telecom transactions with GraphSAGE and gradient boosting." }
+      { "role": "assistant", "content": "TelecomGuard detects telecom fraud with boosted trees, an anomaly ensemble and GraphSAGE." }
     ],
     "expect": ["fraud-telecom"]
   }

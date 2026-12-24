@@ -47,8 +47,8 @@ window.PORTFOLIO_PROJECTS = [
         metrics: [
             { value: "4/4", label: { fr: "scénarios du canary bien jugés", en: "canary scenarios judged correctly" } },
             { value: "30/30", label: { fr: "dbt build (6 modèles, 23 tests)", en: "dbt build (6 models, 23 tests)" } },
-            { value: "1,06 %", label: { fr: "lignes en quarantaine", en: "rows quarantined" } },
-            { value: "1 707", label: { fr: "MAD de pertes chiffrées par jour", en: "MAD of daily losses quantified" } }
+            { value: { fr: "1,06 %", en: "1.06%" }, label: { fr: "lignes en quarantaine", en: "rows quarantined" } },
+            { value: { fr: "1 707", en: "1,707" }, label: { fr: "MAD de pertes chiffrées par jour", en: "MAD of daily losses quantified" } }
         ],
         stack: ["Jenkins", "AWS", "Terraform", "Spark", "dbt", "Airflow", "PostgreSQL", "Grafana", "Docker", "Python", "pytest", "GitHub Actions"],
         images: [
@@ -57,7 +57,8 @@ window.PORTFOLIO_PROJECTS = [
             { file: "03-rapport-canary.webp", caption: { fr: "Rapport du Data Canary : dédoublonnage oublié, BLOCK à 56,7 / 100", en: "Data Canary report: missing deduplication, BLOCK at 56.7 / 100" } },
             { file: "04-dashboard-grafana.webp", caption: { fr: "Dashboard Grafana : énergie, PR par zone, plan de nettoyage, historique du canary", en: "Grafana dashboard: energy, PR by zone, cleaning plan, canary history" } },
             { file: "05-telemetrie-pr.webp", caption: { fr: "Télémétrie et Performance Ratio : la zone C décroche, son robot est en panne", en: "Telemetry and Performance Ratio: zone C drops, its robot is down" } },
-            { file: "06-plan-nettoyage.webp", caption: { fr: "Plan de nettoyage du 15 mars : la rangée en panne part en inspection", en: "Cleaning plan for 15 March: the faulty array is sent to inspection" } }
+            { file: "06-plan-nettoyage.webp", caption: { fr: "Plan de nettoyage du 15 mars : la rangée en panne part en inspection", en: "Cleaning plan for 15 March: the faulty array is sent to inspection" } },
+            { file: "07-vue-ensemble-outils.webp", caption: { fr: "Le pipeline de bout en bout, avec les outils de chaque étape", en: "The pipeline end to end, with the tools of each step" } }
         ]
     },
     {
@@ -171,45 +172,101 @@ window.PORTFOLIO_PROJECTS = [
         source: "github",
         repo: "Walmart_streaming_Flow",
         categories: ["data"],
-        updated: "2026-10-18",
+        updated: "2026-12-24",
         kind: { fr: "Plateforme data retail", en: "Retail data platform" },
         tagline: {
-            fr: "Des commandes générées en continu dans PostgreSQL, promues chaque heure jusqu'à un schéma en étoile Gold lu par Power BI.",
-            en: "Orders written continuously to PostgreSQL, promoted every hour up to a Gold star schema read by Power BI."
+            fr: "Les ventes de 25 supercentres simulés, écrites en continu dans PostgreSQL, puis copiées et contrôlées chaque heure jusqu'à un schéma en étoile Gold prêt pour l'analyse.",
+            en: "Sales from 25 simulated supercentres, written continuously to PostgreSQL, then copied and checked every hour up to a Gold star schema ready for analysis."
         },
         problem: {
-            fr: "Une vraie plateforme data vit avec deux horloges : la boutique écrit des commandes toutes les quelques secondes, l'analyse veut des chiffres stables et historisés. Il fallait faire cohabiter les deux sans perdre une ligne ni casser les rapports.",
-            en: "A real data platform runs on two clocks: the store writes orders every few seconds, while analytics needs stable, historised numbers. The two had to coexist without losing a row or breaking reports."
+            fr: "Une vente change après avoir été créée : payée, annulée, retournée. Il fallait l'amener de la caisse jusqu'à l'analyse sans la perdre, la dupliquer ni la déformer, même quand une tâche est interrompue.",
+            en: "A sale changes after it is created: paid, cancelled, returned. It had to travel from the till to the analysis without being lost, duplicated or distorted, even when a task is interrupted."
         },
         built: {
             fr: [
-                "Order Pulse : un générateur qui écrit des commandes cohérentes (25 supercentres, horaires locaux, paniers 1 à 5 articles) dans un PostgreSQL Docker.",
-                "Capture de changements par un change_version monotone posé par trigger, puis MERGE idempotent vers Bronze.",
-                "Bronze → Silver → Gold sur Databricks / Delta Lake, snapshots dbt (SCD2) et schéma en étoile.",
-                "Airflow 3 (CeleryExecutor, Redis) orchestre le cycle horaire et bloque la promotion si un test échoue.",
-                "Observabilité complète : Prometheus, Grafana (4 dashboards), Loki, Alloy, exporter maison et règles d'alerte."
+                "Order Pulse : un générateur Flask qui écrit une commande toutes les 10 secondes par défaut, avec des horaires locaux, des paniers de 1 à 7 lignes et une seule transaction par commande.",
+                "Capture des changements : un trigger PostgreSQL numérote chaque modification, puis Airflow lit les nouveautés et les fusionne dans Bronze par un MERGE qui peut être rejoué sans doublon.",
+                "Bronze → Silver → Gold sur Databricks et Delta Lake : modèles incrémentaux dbt, historique SCD2 et schéma en étoile de 7 dimensions.",
+                "Un DAG Airflow 3 de 10 tâches en série, chaque heure : 2 relances par tâche, 20 minutes au plus chacune, environ 11 minutes en tout. Un test Silver en échec arrête tout avant Gold.",
+                "Supervision optionnelle : Prometheus, Loki, 4 tableaux de bord Grafana et 11 règles d'alerte."
             ],
             en: [
-                "Order Pulse: a generator that writes coherent orders (25 supercentres, local opening hours, 1–5 item baskets) into a Docker PostgreSQL.",
-                "Change capture through a trigger-assigned monotonic change_version, then an idempotent MERGE into Bronze.",
-                "Bronze → Silver → Gold on Databricks / Delta Lake, dbt snapshots (SCD2) and a star schema.",
-                "Airflow 3 (CeleryExecutor, Redis) runs the hourly cycle and blocks promotion when a test fails.",
-                "Full observability: Prometheus, Grafana (4 dashboards), Loki, Alloy, a custom exporter and alert rules."
+                "Order Pulse: a Flask generator that writes one order every 10 seconds by default, with local opening hours, baskets of 1 to 7 lines and a single transaction per order.",
+                "Change capture: a PostgreSQL trigger numbers every change, then Airflow reads what is new and merges it into Bronze with a MERGE that can be replayed without duplicates.",
+                "Bronze → Silver → Gold on Databricks and Delta Lake: incremental dbt models, SCD2 history and a star schema with 7 dimensions.",
+                "An Airflow 3 DAG of 10 serial tasks, every hour: 2 retries per task, 20 minutes at most each, about 11 minutes overall. A failing Silver test stops everything before Gold.",
+                "Optional monitoring: Prometheus, Loki, 4 Grafana dashboards and 11 alert rules."
             ]
         },
         metrics: [
-            { value: "131", label: { fr: "tests dbt", en: "dbt tests" } },
+            { value: "151", label: { fr: "tests dbt", en: "dbt tests" } },
             { value: "1 h", label: { fr: "cycle analytique", en: "analytics cycle" } },
-            { value: "4", label: { fr: "dashboards Grafana", en: "Grafana dashboards" } },
+            { value: "11", label: { fr: "règles d'alerte", en: "alert rules" } },
             { value: "25", label: { fr: "magasins simulés", en: "simulated stores" } }
         ],
-        stack: ["PostgreSQL", "Python", "Airflow 3", "Celery", "Redis", "Databricks", "Delta Lake", "dbt", "Power BI", "Prometheus", "Grafana", "Loki", "Docker", "uv"],
+        stack: ["PostgreSQL", "Python", "Flask", "Airflow 3", "Celery", "Redis", "Databricks", "Delta Lake", "dbt", "Power BI", "Prometheus", "Grafana", "Loki", "Docker", "uv"],
         images: [
-            { file: "01-overview.webp", caption: { fr: "Vue d'ensemble des technologies", en: "Technology overview" } },
-            { file: "02-architecture.webp", caption: { fr: "Architecture complète", en: "Full architecture" } },
-            { file: "03-airflow_dag.webp", caption: { fr: "DAG Airflow", en: "Airflow DAG" } },
-            { file: "04-dbt_lineage.webp", caption: { fr: "Lineage dbt", en: "dbt lineage" } },
-            { file: "05-star_schema.webp", caption: { fr: "Schéma en étoile Gold", en: "Gold star schema" } }
+            { file: "01-vue-ensemble.webp", caption: { fr: "Vue d'ensemble des technologies", en: "Technology overview" } },
+            { file: "07-pipeline.webp", caption: { fr: "Des ventes en continu, puis un lot chaque heure jusqu'à Gold", en: "Continuous sales, then one batch every hour up to Gold" } },
+            { file: "03-order-pulse.webp", caption: { fr: "Order Pulse : générer des commandes et inscrire des clients dans PostgreSQL", en: "Order Pulse: generating orders and signing up customers in PostgreSQL" } },
+            { file: "02-architecture-complete.webp", caption: { fr: "Architecture complète", en: "Full architecture" } },
+            { file: "04-dag-airflow.webp", caption: { fr: "DAG Airflow : 10 tâches, chacune attend le succès de la précédente", en: "Airflow DAG: 10 tasks, each waiting for the previous one to succeed" } },
+            { file: "05-lignage-dbt.webp", caption: { fr: "Lignage dbt, de Bronze au schéma en étoile", en: "dbt lineage, from Bronze to the star schema" } },
+            { file: "06-schema-etoile.webp", caption: { fr: "Schéma en étoile Gold : un fait par ligne de commande, 7 dimensions", en: "Gold star schema: one fact per order line, 7 dimensions" } }
+        ]
+    },
+    {
+        id: "lotguard",
+        group: "data",
+        featured: true,
+        title: "LotGuard",
+        source: "github",
+        repo: "lotguard",
+        categories: ["data"],
+        isNew: true,
+        updated: "2026-12-24",
+        kind: { fr: "Contrats de données et qualité", en: "Data contracts and quality" },
+        tagline: {
+            fr: "Un contrat YAML décide si un lot de commandes peut entrer dans l'entrepôt : LotGuard contrôle le CSV, écrit un rapport JSON et renvoie un code de sortie qui charge ou bloque.",
+            en: "A YAML contract decides whether a batch of orders may enter the warehouse: LotGuard checks the CSV, writes a JSON report and returns an exit code that loads or blocks."
+        },
+        problem: {
+            fr: "Un doublon, un montant mal formé ou un client inconnu fausse le chiffre d'affaires dès le chargement. Et quand les limites sont écrites dans le code, un responsable data ne peut ni les relire ni les durcir seul.",
+            en: "A duplicate, a malformed amount or an unknown customer distorts revenue as soon as it is loaded. And when limits live in the code, a data owner can neither review nor tighten them alone."
+        },
+        built: {
+            fr: [
+                "Cinq types de règles écrites en YAML : champ obligatoire, valeur unique, liste autorisée, intervalle et clé présente dans un référentiel.",
+                "Validation du contrat avant toute lecture des données, avec JSON Schema puis des contrôles Python : clé YAML en double, champ inconnu, mauvais type ou bornes inversées sont refusés.",
+                "Trois codes de sortie exploitables en CI : 0 pour charger, 1 pour bloquer, 2 quand l'entrée est inutilisable et qu'on ne peut rien conclure.",
+                "Un rapport JSON qui donne la position des lignes fautives par règle, sans jamais recopier les commandes.",
+                "Référentiel lu uniquement à côté du lot : un lien symbolique qui sort du dossier est refusé.",
+                "66 tests rapides et une recette figée de 26 cas, relancés par GitHub Actions à chaque envoi."
+            ],
+            en: [
+                "Five kinds of rule written in YAML: required field, unique value, allowed list, range and key present in a reference file.",
+                "The contract is validated before any data is read, with JSON Schema then Python checks: a duplicate YAML key, an unknown field, a wrong type or reversed bounds are refused.",
+                "Three exit codes a CI can use: 0 to load, 1 to block, 2 when the input is unusable and nothing can be concluded.",
+                "A JSON report that gives the position of faulty rows for each rule, without ever copying the orders.",
+                "Reference file read only next to the batch: a symbolic link that leaves the folder is refused.",
+                "66 quick tests and a frozen acceptance suite of 26 cases, run by GitHub Actions on every push."
+            ]
+        },
+        metrics: [
+            { value: "5", label: { fr: "types de règles", en: "kinds of rule" } },
+            { value: "3", label: { fr: "codes de sortie pour la CI", en: "exit codes for CI" } },
+            { value: "92", label: { fr: "cas de test", en: "test cases" } }
+        ],
+        stack: ["Python", "YAML", "JSON Schema", "uv", "pytest", "Ruff", "GitHub Actions"],
+        images: [
+            { file: "01-architecture.webp", caption: { fr: "Du contrat YAML à la décision : charger, bloquer ou corriger l'entrée", en: "From the YAML contract to the decision: load, block or fix the input" } },
+            { file: "05-contrat.webp", caption: { fr: "Six règles appliquées à trois lots, et l'effet d'un seul mot changé dans le YAML", en: "Six rules applied to three batches, and the effect of changing one word in the YAML" } },
+            { file: "06-rapport.webp", caption: { fr: "Lire le rapport : huit violations, quatre commandes touchées", en: "Reading the report: eight violations, four orders affected" } },
+            { file: "02-schema.webp", caption: { fr: "Lire le contrat et refuser un mauvais type avant de toucher aux données", en: "Reading the contract and refusing a wrong type before touching the data" } },
+            { file: "03-montants.webp", caption: { fr: "Montants : le format d'abord, les bornes ensuite", en: "Amounts: format first, bounds second" } },
+            { file: "04-clients.webp", caption: { fr: "Clients : chaque clé du lot doit exister dans le référentiel", en: "Customers: every key in the batch must exist in the reference file" } },
+            { file: "07-tests.webp", caption: { fr: "Tests rapides et recette figée, un seul feu vert", en: "Quick tests and frozen acceptance suite, one green light" } },
+            { file: "08-ci.webp", caption: { fr: "Les mêmes contrôles sur GitHub à chaque proposition", en: "The same checks on GitHub for every proposal" } }
         ]
     },
     {
@@ -264,53 +321,54 @@ window.PORTFOLIO_PROJECTS = [
         id: "fraud-telecom",
         group: "ai",
         featured: true,
-        title: "Mobile Fraud Detection AI",
+        title: "TelecomGuard",
         source: "github",
+        demo: "https://amine-labscraft.github.io/telecom-fraud-detection/",
         post: "https://www.linkedin.com/feed/update/urn:li:activity:7439470912594313216/",
         repo: "telecom-fraud-detection",
         categories: ["ai", "data"],
-        updated: "2026-08-21",
-        kind: { fr: "ML temps réel", en: "Real-time ML" },
+        updated: "2026-12-24",
+        kind: { fr: "Détection de fraude télécom en temps réel", en: "Real-time telecom fraud detection" },
         tagline: {
-            fr: "Détection en temps réel de six fraudes télécom pour un opérateur mobile marocain, par un ensemble de modèles classiques, deep learning et graphe.",
-            en: "Real-time detection of six telecom fraud types for a Moroccan mobile operator, using an ensemble of classic, deep learning and graph models."
+            fr: "Repère six types de fraude dans les appels, les SMS et le mobile money d'un opérateur marocain simulé. Des arbres boostés et un ensemble d'anomalies classent chaque événement (normal, à vérifier, fraude), et un réseau de neurones sur graphe évalue les comptes liés.",
+            en: "Spots six types of fraud in the calls, SMS and mobile money of a simulated Moroccan operator. Boosted trees and an anomaly ensemble label each event (normal, to review, fraud), and a graph neural network rates linked accounts."
         },
         problem: {
-            fr: "IRSF, SIM swap, spam SMS, réseaux de fraude, mobile money, SIM volées : chaque fraude laisse une signature différente, et l'alerte doit tomber pendant l'appel, pas le lendemain.",
-            en: "IRSF, SIM swap, SMS spam, fraud rings, mobile money, stolen SIMs: each fraud leaves a different signature, and the alert must fire during the call, not the next day."
+            fr: "Un vrai client peut voyager, appeler l'étranger ou travailler la nuit sans rien faire de mal. Il fallait reconnaître les fraudes déjà connues, repérer les comportements inédits et donner à l'analyste une raison lisible pour chaque alerte.",
+            en: "A real customer can travel, call abroad or work at night without doing anything wrong. The system had to recognise known frauds, spot new behaviour and give the analyst a readable reason for each alert."
         },
         built: {
             fr: [
-                "100 000 CDR et 50 000 transactions synthétiques couvrant les six typologies.",
-                "ETL (normalisation E.164, validation de schéma) et 58 features : vélocité, géographie, comportement, proxy graphe.",
-                "Ensemble IsolationForest + LOF + OCSVM, autoencoder PyTorch et GraphSAGE : 35 % / 40 % / 25 %.",
-                "Chaîne Kafka producteur → features → scoring, servie par FastAPI avec un dashboard web.",
-                "Monitoring Prometheus, tests pytest et déploiement Docker Compose."
+                "Un simulateur de 13 semaines : 100 000 appels, SMS et sessions, 50 000 transactions, six fraudes et des clients honnêtes difficiles à distinguer (voyageurs, travailleurs de nuit, entreprises qui envoient des SMS en nombre).",
+                "25 variables calculées sur les 24 dernières heures du compte (18 pour les appels, 7 pour l'argent), avec le même code à l'entraînement et en direct. Un test le vérifie.",
+                "Un classifieur d'arbres boostés décide FRAUD. Un ensemble d'anomalies (Isolation Forest, One-Class SVM, autoencodeur PyTorch) peut ajouter SUSPICIOUS pour un comportement jamais vu.",
+                "GraphSAGE, un réseau de neurones sur graphe (GNN) écrit en PyTorch, note chaque semaine le risque de chaque compte à partir de ses liens. Ce score informe l'analyste sans changer la décision.",
+                "Un service FastAPI avec tableau de bord, un worker Kafka qui publie les alertes, des métriques Prometheus et un suivi de la dérive des données.",
+                "Une CI GitHub Actions qui teste sur un vrai Kafka, démarre toute la pile Docker et suit un événement jusqu'à l'alerte."
             ],
             en: [
-                "100,000 synthetic CDRs and 50,000 transactions covering the six fraud types.",
-                "ETL (E.164 normalisation, schema validation) and 58 features: velocity, geography, behaviour, graph proxies.",
-                "Ensemble of IsolationForest + LOF + OCSVM, a PyTorch autoencoder and GraphSAGE: 35% / 40% / 25%.",
-                "Kafka chain producer → features → scorer, served by FastAPI with a web dashboard.",
-                "Prometheus monitoring, pytest suite and Docker Compose deployment."
+                "A 13-week simulator: 100,000 calls, SMS and data sessions, 50,000 transactions, six frauds and honest customers who are hard to tell apart (travellers, night workers, companies sending bulk SMS).",
+                "25 features computed over the account's last 24 hours (18 for calls, 7 for money), with the same code in training and live. A test checks it.",
+                "A boosted-tree classifier decides FRAUD. An anomaly ensemble (Isolation Forest, One-Class SVM, PyTorch autoencoder) can add SUSPICIOUS for behaviour never seen before.",
+                "GraphSAGE, a graph neural network (GNN) written in PyTorch, rates each account's risk every week from its links. That score informs the analyst without changing the decision.",
+                "A FastAPI service with a dashboard, a Kafka worker that publishes alerts, Prometheus metrics and data-drift monitoring.",
+                "A GitHub Actions pipeline that tests against a real Kafka, starts the whole Docker stack and follows one event through to its alert."
             ]
         },
         metrics: [
-            { value: "56 ms", label: { fr: "latence p95", en: "p95 latency" } },
-            { value: "0,998", label: { fr: "AUC autoencoder", en: "autoencoder AUC" } },
-            { value: "58", label: { fr: "features", en: "features" } },
+            { value: { fr: "83 %", en: "83%" }, label: { fr: "de précision sur les alertes FRAUD (appels et SMS)", en: "precision on FRAUD alerts (calls and SMS)" } },
+            { value: { fr: "0,969", en: "0.969" }, label: { fr: "ROC-AUC sur les appels et SMS", en: "ROC-AUC on calls and SMS" } },
+            { value: { fr: "7,4 ms", en: "7.4 ms" }, label: { fr: "par événement en médiane", en: "per event, median" } },
             { value: "6", label: { fr: "types de fraude", en: "fraud types" } }
         ],
-        stack: ["Python", "scikit-learn", "PyTorch", "GraphSAGE", "Kafka", "FastAPI", "Pydantic", "Prometheus", "Docker", "pytest"],
+        stack: ["Python", "scikit-learn", "PyTorch", "GraphSAGE", "pandas", "Kafka", "FastAPI", "Pydantic", "Prometheus", "Docker", "GitHub Actions", "pytest"],
         images: [
-            { file: "01-01_roc_curves.webp", caption: { fr: "Courbes ROC des modèles", en: "Model ROC curves" } },
-            { file: "02-06_fraud_network.webp", caption: { fr: "Réseau de fraude détecté", en: "Detected fraud network" } },
-            { file: "03-08_kafka_latency.webp", caption: { fr: "Latence de la chaîne Kafka", en: "Kafka chain latency" } },
-            { file: "04-05_feature_importance.webp", caption: { fr: "Importance des features", en: "Feature importance" } },
-            { file: "05-pr_curves.webp", caption: { fr: "Courbes précision-rappel", en: "Precision-recall curves" } },
-            { file: "06-score_distributions.webp", caption: { fr: "Distribution des scores", en: "Score distributions" } },
-            { file: "07-confusion.webp", caption: { fr: "Matrices de confusion", en: "Confusion matrices" } },
-            { file: "08-gnn_tsne.webp", caption: { fr: "Projection t-SNE du GNN", en: "GNN t-SNE projection" } }
+            { file: "01-tableau-de-bord.webp", caption: { fr: "Tableau de bord : rejouer un scénario ou analyser un événement, avec le score et les signaux", en: "Dashboard: replay a scenario or analyse an event, with its score and signals" } },
+            { file: "06-voyageur-ou-fraude.webp", caption: { fr: "Un voyageur n'est pas un fraudeur : son score retombe, celui de la campagne de SMS franchit le seuil", en: "A traveller is not a fraudster: their score drops back, while the SMS campaign crosses the threshold" } },
+            { file: "02-attaques-detectees.webp", caption: { fr: "Attaques détectées au moins une fois, par type de fraude", en: "Attacks caught at least once, by fraud type" } },
+            { file: "03-precision-rappel.webp", caption: { fr: "Courbes précision-rappel sur les semaines de test", en: "Precision-recall curves on the test weeks" } },
+            { file: "04-apport-du-graphe.webp", caption: { fr: "Apport du graphe : la précision moyenne passe de 0,81 à 0,91 avec les liens entre comptes", en: "What the graph adds: average precision goes from 0.81 to 0.91 with the links between accounts" } },
+            { file: "05-fraudes-inconnues.webp", caption: { fr: "Fraude absente de l'historique : ce que rattrape l'ensemble d'anomalies", en: "Fraud missing from the history: what the anomaly ensemble still catches" } }
         ]
     },
     {
@@ -347,7 +405,7 @@ window.PORTFOLIO_PROJECTS = [
             ]
         },
         metrics: [
-            { value: "2,398 M€", label: { fr: "de chiffre d'affaires analysé", en: "revenue analysed" } },
+            { value: { fr: "2,398 M€", en: "€2.398M" }, label: { fr: "de chiffre d'affaires analysé", en: "revenue analysed" } },
             { value: "500", label: { fr: "commandes", en: "orders" } },
             { value: "2", label: { fr: "pages de rapport", en: "report pages" } }
         ],
@@ -395,9 +453,9 @@ window.PORTFOLIO_PROJECTS = [
             ]
         },
         metrics: [
-            { value: "98,96 %", label: { fr: "accuracy en test (1 043 / 1 054)", en: "test accuracy (1,043 / 1,054)" } },
+            { value: { fr: "98,96 %", en: "98.96%" }, label: { fr: "accuracy en test (1 043 / 1 054)", en: "test accuracy (1,043 / 1,054)" } },
             { value: "~10 ms", label: { fr: "par image sur GPU (~36 ms sur CPU)", en: "per image on GPU (~36 ms on CPU)" } },
-            { value: "24,6 M", label: { fr: "paramètres (ResNet50)", en: "parameters (ResNet50)" } },
+            { value: { fr: "24,6 M", en: "24.6M" }, label: { fr: "paramètres (ResNet50)", en: "parameters (ResNet50)" } },
             { value: "17/17", label: { fr: "tests réussis", en: "tests passing" } }
         ],
         stack: ["Python", "PyTorch", "ResNet50", "Grad-CAM", "Albumentations", "FastAPI", "Streamlit", "Chart.js", "Docker", "Nginx", "pytest", "GitHub Actions"],
@@ -498,7 +556,7 @@ window.PORTFOLIO_PROJECTS = [
         },
         metrics: [
             { value: "3", label: { fr: "outils MCP", en: "MCP tools" } },
-            { value: "100 %", label: { fr: "local", en: "local" } }
+            { value: { fr: "100 %", en: "100%" }, label: { fr: "local", en: "local" } }
         ],
         stack: ["Python", "MCP", "FAISS", "sentence-transformers", "SQLite", "aiosqlite", "Pydantic"],
         images: []
@@ -511,7 +569,7 @@ window.PORTFOLIO_PROJECTS = [
         repo: "PingPong-GPT-CLAUDE",
         categories: ["ai"],
         isNew: true,
-        updated: "2026-12-14",
+        updated: "2026-12-24",
         kind: { fr: "Orchestration d'agents IA", en: "AI agent orchestration" },
         tagline: {
             fr: "Un orchestrateur Python qui fait collaborer Claude et ChatGPT : l'un écrit les consignes et vérifie, l'autre code, en boucle jusqu'à ce que le travail soit fini.",
@@ -743,7 +801,7 @@ window.PORTFOLIO_PROJECTS = [
         updated: "2026-08-31",
         kind: { fr: "Big Data sur AWS", en: "Big Data on AWS" },
         tagline: {
-            fr: "100 000 événements e-commerce publiés dans Kafka puis écrits dans HDFS, sur neuf conteneurs déployés sur une instance AWS EC2.",
+            fr: "100 000 événements e-commerce publiés dans Kafka puis écrits dans HDFS, sur neuf conteneurs déployés sur une instance AWS EC2.",
             en: "100,000 e-commerce events published to Kafka then written to HDFS, on nine containers running on an AWS EC2 instance."
         },
         problem: {
@@ -765,7 +823,7 @@ window.PORTFOLIO_PROJECTS = [
             ]
         },
         metrics: [
-            { value: "100 000", label: { fr: "événements", en: "events" } },
+            { value: { fr: "100 000", en: "100,000" }, label: { fr: "événements", en: "events" } },
             { value: "9", label: { fr: "services conteneurisés", en: "containerised services" } }
         ],
         stack: ["Python", "Kafka", "ZooKeeper", "Hadoop HDFS", "YARN", "Docker Compose", "AWS EC2"],
@@ -970,7 +1028,7 @@ window.PORTFOLIO_PROJECTS = [
                 "Local LLM (llama3.2) streaming, PDF and PowerPoint export."
             ]
         },
-        metrics: [{ value: "0 %", label: { fr: "cloud", en: "cloud" } }],
+        metrics: [{ value: { fr: "0 %", en: "0%" }, label: { fr: "cloud", en: "cloud" } }],
         stack: ["JavaScript", "Ollama", "Llama 3.2", "SheetJS", "jsPDF"],
         images: []
     },
@@ -997,7 +1055,7 @@ window.PORTFOLIO_PROJECTS = [
             en: ["Cleaning and quality checks on all 9 tables.", "Central analytical table (113,425 rows) and KPIs.", "Analysis of delivery delays and their effect on ratings, plus RFM and ML."]
         },
         metrics: [
-            { value: "99 441", label: { fr: "commandes", en: "orders" } },
+            { value: { fr: "99 441", en: "99,441" }, label: { fr: "commandes", en: "orders" } },
             { value: "9", label: { fr: "tables", en: "tables" } }
         ],
         stack: ["Python", "pandas", "Matplotlib", "Seaborn", "Jupyter"],
@@ -1088,11 +1146,11 @@ window.PORTFOLIO_PROJECTS = [
         repo: "Gestion_Stage_JEE_",
         categories: ["apps", "ai"],
         isNew: true,
-        updated: "2026-12-14",
+        updated: "2026-12-23",
         kind: { fr: "Application web Java (JEE)", en: "Java web application (JEE)" },
         tagline: {
-            fr: "Une plateforme web qui suit chaque stage et PFE de l'ENSA Khouribga, de l'offre au procès-verbal de soutenance, avec un assistant IA qui répond à partir du règlement.",
-            en: "A web platform that follows every internship and final-year project at ENSA Khouribga, from the job offer to the defence minutes, with an AI assistant that answers from the rules."
+            fr: "Une plateforme web qui suit chaque stage et PFE de l'ENSA Khouribga, de l'offre au procès-verbal de soutenance, avec un assistant qui répond à partir du règlement.",
+            en: "A web platform that follows every internship and final-year project at ENSA Khouribga, from the job offer to the defence minutes, with an assistant that answers from the rules."
         },
         problem: {
             fr: "Un stage passe par l'étudiant, l'entreprise, la coordination et un jury. Sans outil commun, tout circule par courriel et tableur : places réservées deux fois, conventions perdues, salles de soutenance en conflit.",
@@ -1100,39 +1158,43 @@ window.PORTFOLIO_PROJECTS = [
         },
         built: {
             fr: [
-                "Quatre espaces (étudiant, entreprise, enseignant, coordination) sur une API Spring Boot 3.5 en Java 21 et une interface React 19 en TypeScript strict.",
+                "Quatre espaces (étudiant, entreprise, enseignant, coordination) sur une API Spring Boot 3.5 en Java 21 et une interface React 19 en TypeScript strict, habillée comme un portail de l'école.",
                 "Tout le parcours : offres validées par filière, candidatures plafonnées à 5, convention générée en PDF, suivi des rapports, jury, notes et procès-verbal.",
                 "Confirmation d'un stage dans une seule transaction MySQL avec verrous ordonnés : deux clics simultanés ne créent jamais deux conventions.",
                 "Planification des soutenances sans double réservation de salle ni de juré, note finale calculée en BigDecimal (60 % jury, 40 % tuteur).",
+                "Invitations et mots de passe par lien à usage unique (72 heures pour une invitation, 1 heure pour un oubli), dans des courriels chiffrés en base jusqu'à leur envoi.",
                 "Contrôle d'accès par rôle puis par périmètre dans les services : un coordinateur ne voit que ses filières, une entreprise que ses offres.",
-                "Assistant « Passage » : un processus Python interroge un index Chroma et NVIDIA NIM pour répondre au règlement, avec ses sources, sans accès aux données personnelles.",
-                "73 tests backend sur MySQL réel, 18 tests Vitest et 30 tests Playwright, dont un contrôle d'accessibilité WCAG 2.1 AA avec axe."
+                "Assistant « Passage », optionnel : il cherche dans le règlement sur la machine, puis NVIDIA NIM choisit au plus deux extraits, cités avec leur source.",
+                "115 tests Java sur MySQL réel, 31 tests Vitest et 74 parcours Playwright avec contrôle d'accessibilité, rejoués en partie par GitHub Actions à chaque envoi."
             ],
             en: [
-                "Four workspaces (student, company, teacher, coordination) on a Spring Boot 3.5 API in Java 21 and a React 19 interface in strict TypeScript.",
+                "Four workspaces (student, company, teacher, coordination) on a Spring Boot 3.5 API in Java 21 and a React 19 interface in strict TypeScript, styled as a school portal.",
                 "The whole journey: offers approved per programme, applications capped at 5, agreement generated as a PDF, progress reports, jury, grades and minutes.",
                 "Confirming an internship runs in a single MySQL transaction with ordered locks: two simultaneous clicks never create two agreements.",
                 "Defence scheduling with no double booking of rooms or jurors, final grade computed in BigDecimal (60% jury, 40% company tutor).",
+                "Invitations and passwords through one-time links (72 hours for an invitation, 1 hour for a reset), in emails kept encrypted in the database until they are sent.",
                 "Role-based access, then scope checks in the services: a coordinator only sees their programmes, a company only its offers.",
-                "\"Passage\" assistant: a Python process queries a Chroma index and NVIDIA NIM to answer from the rules, with its sources, without access to personal data.",
-                "73 backend tests on a real MySQL database, 18 Vitest tests and 30 Playwright tests, including a WCAG 2.1 AA accessibility check with axe."
+                "Optional \"Passage\" assistant: it searches the rules on the machine, then NVIDIA NIM picks at most two excerpts, quoted with their source.",
+                "115 Java tests on a real MySQL database, 31 Vitest tests and 74 Playwright journeys with accessibility checks, partly replayed by GitHub Actions on every push."
             ]
         },
         metrics: [
             { value: "4", label: { fr: "profils, un seul dossier partagé", en: "roles, one shared file" } },
-            { value: "38", label: { fr: "tables MySQL", en: "MySQL tables" } },
+            { value: "40", label: { fr: "tables MySQL", en: "MySQL tables" } },
             { value: "48", label: { fr: "règles métier reliées au code", en: "business rules traced to code" } },
-            { value: "120+", label: { fr: "tests automatisés", en: "automated tests" } }
+            { value: "220", label: { fr: "tests automatisés (Java, interface, navigateur)", en: "automated tests (Java, interface, browser)" } }
         ],
-        stack: ["Java", "Spring Boot", "React", "TypeScript", "MySQL", "Flyway", "Docker", "Playwright", "Vitest", "Python", "Chroma", "NVIDIA NIM"],
+        stack: ["Java", "Spring Boot", "React", "TypeScript", "MySQL", "Flyway", "Docker", "Playwright", "Vitest", "GitHub Actions", "Python", "NVIDIA NIM"],
         images: [
-            { file: "01-dossier-etudiant.webp", caption: { fr: "Espace étudiant : le dossier, son parcours PFE et les propositions à confirmer", en: "Student space: the file, its project timeline and the offers to confirm" } },
-            { file: "02-pilotage.webp", caption: { fr: "Coordination : dossiers à traiter, placement par filière et charge des encadrants", en: "Coordination: files to handle, placement per programme and supervisor workload" } },
-            { file: "03-soutenances.webp", caption: { fr: "Soutenances : jurys et créneaux planifiés sans double réservation", en: "Defences: juries and time slots scheduled without double booking" } },
-            { file: "04-proces-verbal.webp", caption: { fr: "Procès-verbal : notes du jury, rectification et validation", en: "Minutes: jury grades, corrections and approval" } },
-            { file: "05-catalogue.webp", caption: { fr: "Catalogue des offres ouvertes à la filière de l'étudiant", en: "Catalogue of offers open to the student's programme" } },
-            { file: "06-confirmation.webp", caption: { fr: "Confirmer un stage annule les autres propositions acceptées", en: "Confirming an internship cancels the other accepted offers" } },
-            { file: "07-convention.webp", caption: { fr: "Entreprise : compléter la convention avant validation", en: "Company: completing the agreement before approval" } }
+            { file: "01-etudiant-dossier.webp", caption: { fr: "Espace étudiant : le dossier, son parcours PFE et les propositions à confirmer", en: "Student space: the file, its project timeline and the offers to confirm" } },
+            { file: "02-coordination-pilotage.webp", caption: { fr: "Coordination : dossiers à traiter, placement par filière et charge des encadrants", en: "Coordination: files to handle, placement per programme and supervisor workload" } },
+            { file: "03-coordination-soutenances.webp", caption: { fr: "Soutenances : jurys et créneaux planifiés sans double réservation", en: "Defences: juries and time slots scheduled without double booking" } },
+            { file: "04-coordination-pv.webp", caption: { fr: "Procès-verbal : notes du jury, rectification et validation", en: "Minutes: jury grades, corrections and approval" } },
+            { file: "05-etudiant-catalogue.webp", caption: { fr: "Catalogue des offres ouvertes à la filière de l'étudiant", en: "Catalogue of offers open to the student's programme" } },
+            { file: "06-etudiant-confirmation.webp", caption: { fr: "Confirmer un stage annule les autres propositions acceptées", en: "Confirming an internship cancels the other accepted offers" } },
+            { file: "07-entreprise-convention.webp", caption: { fr: "Entreprise : compléter la convention avant validation", en: "Company: completing the agreement before approval" } },
+            { file: "08-profil.webp", caption: { fr: "Profil étudiant : coordonnées, scolarité, CV et mot de passe (données fictives)", en: "Student profile: contact details, studies, CV and password (fictitious data)" } },
+            { file: "09-connexion.webp", caption: { fr: "Page de connexion aux couleurs de l'école", en: "Sign-in page in the school's colours" } }
         ]
     },
     {
@@ -1157,7 +1219,7 @@ window.PORTFOLIO_PROJECTS = [
         },
         metrics: [
             { value: "28", label: { fr: "routes API", en: "API routes" } },
-            { value: "9 640", label: { fr: "lignes de code", en: "lines of code" } }
+            { value: { fr: "9 640", en: "9,640" }, label: { fr: "lignes de code", en: "lines of code" } }
         ],
         stack: ["HTML", "CSS", "JavaScript", "Node.js", "Express", "SQLite", "Stripe", "OAuth"],
         images: [

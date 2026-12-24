@@ -16,7 +16,9 @@
 > produites par l'ancienne et la nouvelle version du code, et bloque si les chiffres ont bougé
 > sans raison.**
 
-![Dashboard Grafana](docs/images/grafana-dashboard.png)
+![SunOps : le pipeline de bout en bout, avec ses composants](docs/images/pipeline-overview.png)
+
+<sub>En haut, le flux de données quotidien (Python → S3 → Spark → PostgreSQL → dbt → Grafana, orchestré par Airflow). En bas, la mise en production (GitHub → Jenkins → Docker → Data Canary → Terraform → AWS). Version vectorielle : [pipeline-overview.svg](docs/images/pipeline-overview.svg).</sub>
 
 ---
 
@@ -529,6 +531,10 @@ la poussière.
 
 ![Plan de nettoyage](docs/images/cleaning-plan.png)
 
+**Le tableau de bord Grafana.** Tout ce qui précède, en direct, sur http://localhost:3000.
+
+![Dashboard Grafana](docs/images/grafana-dashboard.png)
+
 ---
 
 ## 🚀 Lancer le projet
@@ -787,14 +793,7 @@ chiffres devient une décision visible dans l'historique Git.
 Oui : les tables Gold sont dans le schéma `analytics` de PostgreSQL, lisibles par n'importe quel
 outil BI.
 
----
 
-### Origine du dépôt
-
-Ce dépôt était au départ un tutoriel Jenkins + AWS CodeBuild + CodeDeploy qui déployait une page
-Flask. Il garde l'idée de départ (Jenkins pilote le déploiement sur AWS) et l'applique à un
-pipeline de données : ce qu'on déploie ici, ce sont des transformations, et ce qu'on vérifie avant
-de les livrer, ce sont des chiffres.
 
 ---
 

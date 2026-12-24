@@ -39,8 +39,8 @@ window.PORTFOLIO_DOMAINS = [
             },
             {
                 title: { fr: "Modélisation et qualité", en: "Modelling and quality" },
-                text: { fr: "Architecture Medallion, schémas en étoile et tests dbt : 131 tests sur le projet Walmart Streaming Flow, des règles de qualité qui écartent les lignes invalides.", en: "Medallion architecture, star schemas and dbt tests: 131 tests on Walmart Streaming Flow, quality rules that drop invalid rows." },
-                proof: ["walmart-streaming-flow", "spotify-pipeline", "olist-audit"]
+                text: { fr: "Architecture Medallion, schémas en étoile et tests dbt : 151 tests sur le projet Walmart Streaming Flow, et un contrat YAML qui charge ou bloque un lot avec LotGuard.", en: "Medallion architecture, star schemas and dbt tests: 151 tests on Walmart Streaming Flow, and a YAML contract that loads or blocks a batch with LotGuard." },
+                proof: ["walmart-streaming-flow", "lotguard", "spotify-pipeline"]
             },
             {
                 title: { fr: "Orchestration", en: "Orchestration" },
@@ -49,7 +49,7 @@ window.PORTFOLIO_DOMAINS = [
             }
         ],
         skills: [
-            "Python", "SQL", "T-SQL", "Spark", "PySpark", "Spark SQL", "Kafka", "Kafka protocol", "ZooKeeper", "Hadoop HDFS", "YARN",
+            "Python", "SQL", "T-SQL", "YAML", "JSON Schema", "Spark", "PySpark", "Spark SQL", "Kafka", "Kafka protocol", "ZooKeeper", "Hadoop HDFS", "YARN",
             "Airflow", "Airflow 3", "Celery", "Redis", "dbt", "Delta Lake", "Parquet", "Databricks", "Auto Loader", "Delta Live Tables",
             "Azure Data Factory", "Data Flow", "Metadata-driven", "SSIS", "SSAS", "SQL Server", "ADO.NET", "Azure Event Hubs", "PostgreSQL", "MySQL", "MongoDB", "SQLite", "Azure SQL",
             "NoSQL", "asyncio", "aiosqlite", "Snowflake", "Data import", "WebSocket", "REST", "requests", "Jinja2", "Pydantic", "Star schema", "Data warehouse", "Database design",
@@ -143,12 +143,12 @@ window.PORTFOLIO_DOMAINS = [
             },
             {
                 title: { fr: "Détection d'anomalies en temps réel", en: "Real-time anomaly detection" },
-                text: { fr: "Autoencoder et GraphSAGE pour la fraude télécom : AUC de 0,998 et 56 ms de latence au 95e percentile, servis derrière Kafka et FastAPI.", en: "Autoencoder and GraphSAGE for telecom fraud: 0.998 AUC and 56 ms p95 latency, served behind Kafka and FastAPI." },
+                text: { fr: "TelecomGuard : un classifieur pour les fraudes connues, un ensemble d'anomalies pour les nouvelles et GraphSAGE pour les comptes liés. ROC-AUC de 0,969 sur les appels et SMS, 7,4 ms par événement, servi par Kafka et FastAPI.", en: "TelecomGuard: a classifier for known frauds, an anomaly ensemble for new ones and GraphSAGE for linked accounts. ROC-AUC of 0.969 on calls and SMS, 7.4 ms per event, served by Kafka and FastAPI." },
                 proof: ["fraud-telecom"]
             },
             {
                 title: { fr: "Explicabilité et rigueur", en: "Explainability and rigour" },
-                text: { fr: "Grad-CAM pour montrer ce que le modèle regarde, des tests automatisés et des métriques suivies plutôt qu'un simple score.", en: "Grad-CAM to show what the model looks at, automated tests and tracked metrics rather than a single score." },
+                text: { fr: "Grad-CAM pour montrer ce que le modèle regarde, des mesures dans l'ordre du temps avec leur intervalle de confiance, et une comparaison à des règles simples plutôt qu'un seul score.", en: "Grad-CAM to show what the model looks at, measurements in time order with their confidence interval, and a comparison with simple rules rather than a single score." },
                 proof: ["brainscan", "fraud-telecom"]
             }
         ],
@@ -177,8 +177,8 @@ window.PORTFOLIO_DOMAINS = [
             },
             {
                 title: { fr: "Tableaux de bord", en: "Dashboards" },
-                text: { fr: "Power BI branché sur des tables Gold et des bases temps réel, avec une modélisation pensée pour le rapport.", en: "Power BI connected to Gold tables and real-time databases, with modelling designed for reporting." },
-                proof: ["walmart-streaming-flow", "cryptopulse"]
+                text: { fr: "Power BI branché sur une base temps réel ou piloté par un agent, et des schémas en étoile Gold pensés pour le rapport.", en: "Power BI connected to a real-time database or driven by an agent, and Gold star schemas designed for reporting." },
+                proof: ["cryptopulse", "powerbi-mcp", "walmart-streaming-flow"]
             }
         ],
         skills: [
@@ -197,13 +197,13 @@ window.PORTFOLIO_DOMAINS = [
         strengths: [
             {
                 title: { fr: "Observabilité", en: "Observability" },
-                text: { fr: "Prometheus, Grafana et Loki : quatre tableaux de bord pour suivre une plateforme data, des métriques de latence pour un modèle en production.", en: "Prometheus, Grafana and Loki: four dashboards to follow a data platform, latency metrics for a model in production." },
+                text: { fr: "Prometheus, Grafana et Loki : quatre tableaux de bord pour suivre une plateforme data, des métriques et un suivi de dérive pour un modèle servi par API.", en: "Prometheus, Grafana and Loki: four dashboards to follow a data platform, metrics and drift monitoring for a model served through an API." },
                 proof: ["walmart-streaming-flow", "fraud-telecom"]
             },
             {
                 title: { fr: "Tests et CI/CD", en: "Testing and CI/CD" },
-                text: { fr: "pytest, GitHub Actions, Jenkins avec un Data Canary qui bloque une mise en production si les données ont bougé, et, en entreprise, GitLab CI/CD pour promouvoir ou annuler une version de modèle.", en: "pytest, GitHub Actions, Jenkins with a Data Canary that blocks a release if the data moved, and, at work, GitLab CI/CD to promote or roll back a model version." },
-                proof: ["aws-jenkins-pipeline", "brainscan", "fraud-telecom"]
+                text: { fr: "pytest, GitHub Actions avec un vrai Kafka, Jenkins avec un Data Canary qui bloque une mise en production si les données ont bougé, et, en entreprise, GitLab CI/CD pour promouvoir ou annuler une version de modèle.", en: "pytest, GitHub Actions with a real Kafka, Jenkins with a Data Canary that blocks a release if the data moved, and, at work, GitLab CI/CD to promote or roll back a model version." },
+                proof: ["aws-jenkins-pipeline", "fraud-telecom", "lotguard"]
             },
             {
                 title: { fr: "Conteneurs et déploiement", en: "Containers and deployment" },

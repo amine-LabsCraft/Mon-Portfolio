@@ -119,10 +119,11 @@
         const map = mapOf(project);
 
         const metrics = (project.metrics || []).map((m) =>
-            `<div><dt>${escapeHtml(m.value)}</dt><dd>${escapeHtml(pick(m.label))}</dd></div>`).join("");
+            `<div><dt>${escapeHtml(pick(m.value))}</dt><dd>${escapeHtml(pick(m.label))}</dd></div>`).join("");
 
         const actions = [
             repoUrl ? `<a class="button button-primary" href="${repoUrl}" target="_blank" rel="noreferrer">${t("p.code")}</a>` : "",
+            project.demo ? `<a class="button button-ghost" href="${escapeHtml(project.demo)}" target="_blank" rel="noreferrer">${t("p.demo")}</a>` : "",
             project.post ? `<a class="button ${repoUrl ? "button-ghost" : "button-primary"}" href="${escapeHtml(project.post)}" target="_blank" rel="noreferrer">${t("p.post")}</a>` : ""
         ].join("");
 

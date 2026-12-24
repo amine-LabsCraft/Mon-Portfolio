@@ -1,17 +1,20 @@
 # Ping-pong Claude ⇄ ChatGPT
 
+<p align="center">
+  <img src="docs/pingpong.svg" width="100%" alt="Animation : Claude écrit le prompt, ChatGPT fait le travail et rend son rapport, Claude vérifie puis relance">
+</p>
+
+<p align="center">
+  <b>Démo interactive :</b> après avoir cloné le projet, ouvre <a href="docs/index.html"><code>docs/index.html</code></a> dans ton navigateur.<br>
+  Elle rejoue une partie et compose ta commande.
+</p>
+
 Fais travailler **Claude** et **ChatGPT** ensemble, automatiquement, en boucle :
 
-```
- CHEF (lead)                              EXÉCUTANT (worker)
- ───────────                              ──────────────────
- 1. écrit le prompt  ───────────────────▶ 2. fait le travail dans le dossier
-                                          3. « j'ai terminé » + rapport des tâches
- 4. vérifie vraiment le travail ◀──────── 
- 5. réfléchit : quoi améliorer / continuer
- 6. relance un nouveau prompt ──────────▶ 2. ...
- ... jusqu'à ce que le chef dise DONE (il ne reste rien à ajouter)
-```
+1. Le **chef** écrit un prompt.
+2. L'**exécutant** fait le travail dans le dossier, puis dit « j'ai terminé » avec son rapport.
+3. Le chef vérifie vraiment le travail et réfléchit à ce qu'il faut améliorer ou continuer.
+4. Il relance un nouveau prompt, et ainsi de suite jusqu'à ce qu'il dise **DONE**.
 
 Tu choisis qui est le chef : **Claude** (par défaut) ou **ChatGPT** (le contraire).
 
@@ -67,7 +70,10 @@ python pingpong.py --list
 | `--lead-instructions "..."`, `--worker-instructions "..."` | | consignes en plus pour le chef / l'exécutant |
 | `--check`, `--list` | | tester les deux IA, lister les runs |
 
-## Guider les IA pendant qu'elles travaillent
+## Aller plus loin
+
+<details>
+<summary><b>Guider les IA pendant qu'elles travaillent</b></summary>
 
 Sans `--pause`, tu peux quand même intervenir à tout moment :
 
@@ -76,7 +82,10 @@ Sans `--pause`, tu peux quand même intervenir à tout moment :
 - **`stop.txt`** : crée ce fichier pour arrêter proprement après l'étape en cours (reprise avec `--resume last`).
 - **Ctrl+C** : arrêt immédiat, reprise possible aussi.
 
-## Réglages : `pingpong.json`
+</details>
+
+<details>
+<summary><b>Régler les valeurs par défaut (<code>pingpong.json</code>)</b></summary>
 
 Tous les réglages par défaut sont dans `pingpong.json` (les options de la ligne de commande les remplacent) :
 
@@ -91,7 +100,10 @@ Tous les réglages par défaut sont dans `pingpong.json` (les options de la lign
 > de la liste) est refusé pour un compte ChatGPT dans Codex. `pingpong.json` utilise donc
 > `gpt-5.6-luna`, testé et fonctionnel. Si tu changes de modèle, vérifie avec `--check`.
 
-## Personnaliser les prompts : dossier `prompts/`
+</details>
+
+<details>
+<summary><b>Personnaliser les prompts (dossier <code>prompts/</code>)</b></summary>
 
 Les messages envoyés aux IA sont des fichiers modifiables :
 
@@ -107,6 +119,8 @@ Variables disponibles : `{lead}`, `{worker}`, `{task}`, `{workdir}`, `{round}`, 
 `{left}`, `{prompt}`, `{report}`, `{user_note}`, `{instructions}`. Garde les marqueurs
 `<<<STATUT>>>`, `<<<PROMPT>>>`, etc. dans les prompts du chef : le script s'en sert pour lire ses réponses.
 Supprime un fichier pour revenir au prompt d'origine.
+
+</details>
 
 ## Pas de clé API : ce sont tes abonnements
 
@@ -135,7 +149,8 @@ Puis lance `claude` une fois (connexion) et `codex login` (« Sign in with ChatG
 - Le chef n'a pas le droit de modifier les fichiers : il vérifie, l'exécutant corrige.
 - Conseil : fais `git init` dans le dossier de travail pour pouvoir revoir ou annuler les changements.
 
-## Ce qui est enregistré
+<details>
+<summary><b>Ce qui est enregistré à chaque run</b></summary>
 
 Chaque run crée `runs/<date>-<chef>-lead/` :
 
@@ -149,3 +164,5 @@ déjà demandé et vérifié, l'exécutant de ce qu'il a déjà fait.
 
 Les abonnements ont des limites d'usage : si une limite est atteinte, le script s'arrête proprement
 et `--resume last` repart de la même étape.
+
+</details>

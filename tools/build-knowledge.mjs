@@ -92,12 +92,13 @@ for (const p of projects) {
     const summary = [
         `Projet : ${p.title}${p.titleEn ? ` (${p.titleEn})` : ""} — ${fr(p.kind)} / ${en(p.kind)}. Domaine : ${GROUPS[p.group]}.${p.featured ? " Projet phare du portfolio." : ""}`,
         p.source === "cloud" ? "Projet réalisé dans le cloud, présenté sur LinkedIn (pas de dépôt de code)." : `Dépôt GitHub : github.com/amine-LabsCraft/${p.repo}.`,
+        p.demo ? `Démo en ligne : ${p.demo}` : "",
         p.updated ? `Dernière mise à jour : ${p.updated}.` : "",
         `Résumé : ${fr(p.tagline)}`,
         `Summary (EN): ${en(p.tagline)}`,
         `Problème : ${fr(p.problem)}`,
         `Réalisation : ${(fr(p.built) || []).join(" ")}`,
-        p.metrics?.length ? `Chiffres clés : ${p.metrics.map((m) => `${m.value} ${fr(m.label)}`).join(", ")}.` : "",
+        p.metrics?.length ? `Chiffres clés : ${p.metrics.map((m) => `${fr(m.value)} ${fr(m.label)}`).join(", ")}.` : "",
         `Stack : ${p.stack.join(", ")}.`
     ].filter(Boolean).join("\n");
     const source = { title: p.title, url: projectUrl(p) };
@@ -168,7 +169,7 @@ for (const x of internships) {
         `Stage ${x.org} — ${fr(x.title)} (${fr(x.kind)}, ${fr(x.period)}).`,
         `Résumé : ${fr(x.tagline)}`,
         `Enjeu : ${fr(x.problem)}`,
-        x.metrics?.length ? `Chiffres clés : ${x.metrics.map((m) => `${m.value} ${fr(m.label)}`).join(", ")}.` : "",
+        x.metrics?.length ? `Chiffres clés : ${x.metrics.map((m) => `${fr(m.value)} ${fr(m.label)}`).join(", ")}.` : "",
         `Stack : ${x.stack.join(", ")}.`
     ].filter(Boolean).join("\n"), { kind: "experience", primary: true, route: `stage-${x.id}`, label: `Stage ${x.org} — ${fr(x.title)} — ${x.stack.slice(0, 3).join(", ")}` });
     for (const part of split(docText(internshipDocs[x.id]))) add(source, `[Stage ${x.org} — démarche, choix et résultats]\n${part}`, { kind: "experience" });

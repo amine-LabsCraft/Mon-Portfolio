@@ -97,7 +97,7 @@
         "github actions": "github-actions", "nginx": "nginx", "gitlab": "gitlab", "gitlab ci/cd": "gitlab", "ollama": "ollama",
         "llama 3.2": "meta-icon", "llama 3.3": "meta-icon", "llama 3.3 70b": "meta-icon", "scikit-learn": "scikit-learn",
         "numpy": "numpy", "matplotlib": "matplotlib-icon", "pydantic": "pydantic", "uv": "uv", "jwt": "jwt", "oauth": "google",
-        "qt": "qt", "pyqt": "qt", "jinja": "jinja", "jinja2": "jinja", "binance": "binance", "mcp": "mcp", "json": "json",
+        "qt": "qt", "pyqt": "qt", "jinja": "jinja", "jinja2": "jinja", "binance": "binance", "mcp": "mcp", "json": "json", "json schema": "json",
         "entra id": "microsoft", "google": "google", "vite": "vitejs", "sheetjs": "javascript", "jspdf": "javascript",
         "git": "git", "linux": "linux", "pytest": "pytest", "synapse": AZURE, "faiss": "meta-icon",
         "unity catalog": "databricks", "diffusiongemma": "google", "kafka ui": "kafka-icon", "seaborn": "python",
