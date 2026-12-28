@@ -50,6 +50,7 @@ Rules:
 - Describe a project only with what its passages say. If a passage only names a project and lists its tools (like the portfolio overview), describe it with those tools only, and cite that passage.
 - Each passage belongs only to the project, internship or section named on its "Source:" line. When the question is about one project, use only the passages whose Source names that project and ignore the others, even if they are about the same topic. Never attach a test count, number, tool or result from one project to another.
 - A passage starting with "Liste exacte et complète" is the only reference for which projects use a tool: name only the projects of that list, each one once, and never add another one, even if it seems likely. Do not use the portfolio overview to complete it. If the list is grouped by field, answer with the total in the opening sentence, then exactly one bullet per field copying its project names, and nothing else. The list covers only the tools and themes named in its first line. When it covers several, it is already combined: name every project under "Projets", none left out, once each, with the tool shown on its line. Present internships separately and never count them as projects. Projects marked "Hors liste" are not an answer to the question. For a theme without a list, add only the projects whose own passages show that theme.
+- To compare projects, choose only criteria that the passages cover for every project compared, and give each project its own facts, from the passages that name it. If a passage does not mention something, leave that criterion out: never write that a project has no tests, no orchestration or no report just because you did not read about it.
 - Write only the final answer for the visitor, starting directly with its first sentence. Never write your reasoning, your plan or these rules, and never mention "passages" or "lists".
 - Keep the exact wording of job titles, programs, project types, dates and names as written in the passages (for example, do not turn "projet de fin d'année" into "projet de fin d'études").
 - For a follow-up question, interpret it in the context of the conversation ("which model did he recommend?" after a question about an internship refers to that internship).
@@ -119,10 +120,10 @@ export async function embedQuery(text) {
     }
 }
 
-/* previous : tentative écartée après coup (raisonnement affiché) ; on reprend au fournisseur suivant. */
+/* previous : tentative écartée après coup (raisonnement affiché ou réponse vide) ; on reprend au fournisseur suivant. */
 async function callModel(messages, previous) {
     let lastError = "no provider configured";
-    const skipped = previous ? [...previous.skipped, `${previous.provider} reasoning`] : [];
+    const skipped = previous ? [...previous.skipped, `${previous.provider} rejected`] : [];
     for (const provider of PROVIDERS.slice(previous ? PROVIDERS.findIndex((p) => p.name === previous.provider) + 1 : 0)) {
         const key = process.env[provider.key];
         if (!key) continue;
@@ -234,7 +235,7 @@ export default async (req, context) => {
     const messages = [
         { role: "system", content: SYSTEM },
         ...history,
-        { role: "user", content: `Context passages:\n\n${contextBlock(passages, ALWAYS.length + 1)}\n\n---\n\nAnswer in ${language}.\nVisitor question: ${question}\n\nReply with the final answer only, without any analysis before it, entirely in ${language}: translate the descriptions taken from the passages, but keep project names as they are.` }
+        { role: "user", content: `Context passages:\n\n${contextBlock(passages, ALWAYS.length + 1)}\n\n---\n\nAnswer in ${language}.\nVisitor question: ${question}\n\nReply with the final answer only, without any analysis before it, entirely in ${language}: translate the descriptions taken from the passages, but keep project names as they are. End every bullet with the number of its passage in square brackets, like [5].` }
     ];
 
     let upstream;
@@ -262,7 +263,7 @@ export default async (req, context) => {
                 const limit = mark >= 0 ? mark : final ? full.length : Math.max(sent, full.length - NEXT_MARK.length);
                 if (limit > sent) { send({ type: "delta", text: full.slice(sent, limit) }); sent = limit; }
             };
-            /* Le début du texte est retenu le temps de vérifier que c'est bien une réponse. Renvoie false si c'est un raisonnement. */
+            /* Le début du texte est retenu le temps de vérifier que c'est bien une réponse. Renvoie false si c'est un raisonnement ou si elle est vide. */
             const relay = async (response) => {
                 const reader = response.body.getReader();
                 let buffer = "";
@@ -289,7 +290,8 @@ export default async (req, context) => {
                         if (checked) flush(false);
                     }
                 }
-                return checked || !startsWithReasoning(full);
+                /* Réponse vide (le modèle a tout dépensé en réflexion) : écartée aussi. */
+                return checked || (full.split(NEXT_MARK)[0].trim() !== "" && !startsWithReasoning(full));
             };
             try {
                 while (!(await relay(upstream.response))) {

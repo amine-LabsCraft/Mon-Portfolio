@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
-import { toolPassages, words } from "../netlify/functions/ask/retrieve.mjs";
+import { toolPassages, words, retrieve, comparedProjects } from "../netlify/functions/ask/retrieve.mjs";
 import { startsWithReasoning } from "../netlify/functions/ask/text.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -51,6 +51,22 @@ for (const [x, y] of [["Spark", "dbt"], ["Python", "Docker"], ["Kafka", "MongoDB
         if (lists.length !== 1 || [...lists[0].projects].sort().join() !== want) errors.push(`${x} ${word} ${y} : liste fausse`);
     }
 }
+
+/* Comparaison : chaque projet reçoit sa fiche et au moins un autre passage, et aucun autre projet ne s'y mêle. */
+for (const [q, ids] of [
+    ["Compare Walmart Streaming Flow et MultiMarket", ["walmart-streaming-flow", "multimarket"]],
+    ["Compare MultiMarket et LotGuard", ["multimarket", "lotguard"]],
+    ["What is the difference between CryptoPulse and Uber?", ["cryptopulse", "uber-streaming"]],
+    ["Compare les tests de StageENSA et de TelecomGuard", ["stageensa", "fraud-telecom"]],
+    ["Compare les deux projets Walmart", ["walmart-streaming-flow", "walmart-lakehouse"]],
+    ["Différence entre MediSchool et MediSchool Desktop ?", ["medischool", "medischool-desktop"]]
+]) {
+    if ([...comparedProjects(q)].sort().join() !== [...ids].sort().join()) { errors.push(`comparaison « ${q} » : projets ${comparedProjects(q).join(", ") || "non reconnus"}`); continue; }
+    const passages = retrieve({ text: q });
+    for (const id of ids) if (passages.filter((c) => c.project === id).length < 2) errors.push(`comparaison « ${q} » : trop peu sur ${id}`);
+    if (passages.some((c) => !ids.includes(c.project))) errors.push(`comparaison « ${q} » : autre projet mêlé`);
+}
+for (const q of ["Parle-moi de StageENSA", "Quels projets utilisent Docker ?", "Quelle est sa formation ?", "Quel est son meilleur projet ?", "Quelle différence entre ses deux stages ?"]) if (comparedProjects(q).length) errors.push(`pris pour une comparaison : ${q}`);
 
 /* Le raisonnement du modèle est reconnu, une vraie réponse ne l'est pas. */
 for (const t of ["The visitor asks about projects that use Kafka or streaming.", "I need to use the exact lists", "Okay, the user wants", "Le visiteur demande quels projets"]) if (!startsWithReasoning(t)) errors.push(`raisonnement non reconnu : ${t}`);

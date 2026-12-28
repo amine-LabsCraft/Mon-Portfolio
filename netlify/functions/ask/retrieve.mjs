@@ -17,6 +17,7 @@ const RRF_K = 60;
 const DEPTH = 50;
 const MAX_PASSAGES = 8;
 const MAX_CHARS = 8000;
+const COMPARE_CHARS = 9000;
 const BOOST = { project: 1.25, experience: 1.25, domain: 1.15 };
 
 /* Vecteurs int8 décodés une fois par instance, avec leur norme. */
@@ -89,6 +90,60 @@ export function namedProject(text) {
     return ids.size === 1 ? [...ids][0] : null;
 }
 
+/* ---------- Comparaison de deux ou trois projets ---------- */
+
+/* Noms courts (« CryptoPulse », « Uber », « Walmart ») : mots propres à un ou deux titres, ni outil ni mot courant. */
+const COMMON = new Set("agent audit analyseur chatgpt commerce customer desktop diffusion engineering lakehouse masterclass pipeline preprocessing real streaming support time".split(" "));
+const TOOL_WORDS = new Set(TOOLBOX.flatMap((x) => x.tools.flatMap((t) => words(t).trim().split(" "))));
+const SHORT = new Map();
+for (const { project, name } of NAMES) for (const w of name.trim().split(" ")) {
+    if (w.length > 3 && !COMMON.has(w) && !TOOL_WORDS.has(w)) SHORT.set(w, (SHORT.get(w) || new Set()).add(project));
+}
+const COMPARE = /\b(compar\w*|differen\w*|versus|vs|entre|between)\b/g;
+const COMPARE_NOISE = /\b(projets?|projects?|deux|two|trois|three|les?|la|the|et|and|ou|or|avec|with|quel\w*|what|which|est|is)\b/g;
+
+/* Projets nommés dans la question, et ce qu'il en reste une fois les noms retirés. Le nom le plus long est retiré d'abord. */
+function projectsIn(text) {
+    const ids = new Set();
+    let rest = words(text);
+    for (const { project, name } of [...NAMES].sort((a, b) => b.name.length - a.name.length)) {
+        if (rest.includes(name)) { ids.add(project); rest = rest.replaceAll(name, "  "); }
+    }
+    if (rest.search(COMPARE) >= 0) for (const [w, projects] of SHORT) {
+        if (projects.size < 3 && rest.includes(` ${w} `)) { projects.forEach((p) => ids.add(p)); rest = rest.replaceAll(` ${w} `, "  "); }
+    }
+    return { ids: [...ids], rest };
+}
+
+/** Les deux ou trois projets que la question met face à face, sinon une liste vide. */
+export function comparedProjects(text) {
+    const { ids } = projectsIn(text);
+    return ids.length === 2 || ids.length === 3 ? ids : [];
+}
+
+/* Même place pour chaque projet : sa fiche, puis ses passages les plus utiles. Sinon le mieux classé prend tout,
+   et le modèle conclut que l'autre projet « n'a pas » ce qu'il n'a simplement pas reçu. */
+function comparePassages(text, vector, ids) {
+    const lexical = lexicalRanking(text), dense = denseRanking(vector);
+    const openQuestion = !projectsIn(text).rest.replace(COMPARE, " ").replace(COMPARE_NOISE, " ").trim();
+    const budget = COMPARE_CHARS / ids.length;
+    return ids.flatMap((id) => {
+        const own = (c) => c.project === id;
+        const card = CHUNKS.find((c) => c.primary && own(c));
+        const results = CHUNKS.filter((c) => own(c) && !c.primary && c.kind === "project" && /Résultats :|Choix techniques :/.test(c.text));
+        const ranked = fuse(lexical.filter(own), dense.filter(own));
+        const picked = [card];
+        let chars = card.text.length;
+        for (const c of openQuestion ? [...results, ...ranked] : [...ranked, ...results]) {
+            /* Moins de 120 caractères : un titre de README sans contenu. */
+            if (picked.includes(c) || c.text.length < 120 || picked.length >= 4 || chars + c.text.length > budget) continue;
+            picked.push(c);
+            chars += c.text.length;
+        }
+        return picked;
+    });
+}
+
 /* ---------- Liste exacte « outil → projets » ---------- */
 
 /* Écritures courantes ramenées au nom utilisé dans les fiches. */
@@ -154,7 +209,7 @@ function mergeLists(lists, text) {
  * Sans cette liste, le modèle devine à partir de la vue d'ensemble, qui ne donne que 4 outils par projet.
  */
 export function toolPassages(text) {
-    if (namedProject(text)) return [];
+    if (namedProject(text) || comparedProjects(text).length) return [];
     const query = ALIASES.reduce((q, [from, to]) => q.replace(from, to), words(text));
     const found = TOOL_NAMES.filter((n) => query.includes(n));
     const lists = found.filter((n) => !found.some((m) => m.length > n.length && m.includes(n))).slice(0, 3).map((name) => {
@@ -187,6 +242,8 @@ export function toolPassages(text) {
  * @param {string[]} [q.ids]    fiches choisies par le routeur
  */
 export function retrieve({ text, vector, ids = [] }) {
+    const compared = comparedProjects(text);
+    if (compared.length) return comparePassages(text, vector, compared);
     const picked = [];
     let chars = 0;
     const perSource = {};
