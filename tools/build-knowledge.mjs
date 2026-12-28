@@ -265,6 +265,11 @@ const toolbox = [
     ...internships.map((x) => ({ id: x.id, stage: true, title: x.org, about: fr(x.title), tools: toolsOf(x) }))
 ];
 
+/* Projets d'un thème : ceux que les pages Expertise citent comme preuve pour ce thème (data/domains.js). */
+const THEME_TITLES = { streaming: /temps réel/i };
+const themes = Object.fromEntries(Object.entries(THEME_TITLES).map(([id, title]) =>
+    [id, [...new Set(domains.flatMap((d) => d.strengths.filter((s) => title.test(fr(s.title))).flatMap((s) => s.proof)))]]));
+
 const out = `/* Généré par tools/build-knowledge.mjs — ne pas modifier à la main. */
 export const CHUNKS = ${JSON.stringify(chunks)};
 export const DF = ${JSON.stringify(df)};
@@ -272,6 +277,7 @@ export const AVGDL = ${totalLength / chunks.length};
 export const ROUTES = ${JSON.stringify(routes)};
 export const CATALOG = ${JSON.stringify(catalog)};
 export const TOOLBOX = ${JSON.stringify(toolbox)};
+export const THEMES = ${JSON.stringify(themes)};
 `;
 fs.writeFileSync(path.join(ROOT, "netlify/functions/ask/knowledge.mjs"), out);
 console.log(`${chunks.length} passages, ${Object.keys(df).length} termes, ${Object.keys(kept).length} vecteurs, ${Object.keys(routes).length} fiches routables, ${(out.length / 1024).toFixed(0)} Ko`);

@@ -4,7 +4,7 @@
  * 2. BM25 (mots-clés) et similarité cosinus (embeddings Cohere), fusionnés par Reciprocal Rank Fusion.
  * 3. Sélection sous budget : peu de passages, ciblés, pour rester sous le quota de tokens de Groq.
  */
-import { CHUNKS, DF, AVGDL, ROUTES, CATALOG, TOOLBOX } from "./knowledge.mjs";
+import { CHUNKS, DF, AVGDL, ROUTES, CATALOG, TOOLBOX, THEMES } from "./knowledge.mjs";
 import { queryTerms, normalize } from "./text.mjs";
 import { unpackInt8 } from "./embed.mjs";
 
@@ -98,6 +98,25 @@ const AMBIGUOUS = new Set([" google ", " sas ", " aggregate ", " flat file "]);
 const TOOL_NAMES = [...new Set(TOOLBOX.flatMap((x) => x.tools.map(words)))].filter((n) => !AMBIGUOUS.has(n) && n.trim().length > 1);
 const usesTool = (tool, name) => words(tool).includes(name) || (name === " spark " && words(tool) === " pyspark ");
 
+/* Thèmes qui ne sont pas un outil : les mots qui les désignent et les outils qui les illustrent. */
+const THEME_WORDS = [
+    { id: "streaming", label: "le streaming et le temps réel", asked: / (streaming|temps reel|real time|realtime) /, tools: /kafka|websocket|event hubs/i }
+];
+
+function themePassages(text) {
+    /* « Walmart Streaming Flow » est un nom de projet, pas une question sur le streaming. */
+    const query = NAMES.reduce((q, n) => q.replaceAll(n.name, " "), words(text));
+    return THEME_WORDS.filter((t) => t.asked.test(query) && THEMES[t.id]?.length).map((t) => {
+        const projects = THEMES[t.id].map((id) => TOOLBOX.find((x) => x.id === id)).filter(Boolean);
+        const line = (x) => { const used = x.tools.filter((tool) => t.tools.test(tool)); return `${x.title} — ${x.about}${used.length ? ` (${used.join(", ")})` : ""}`; };
+        return {
+            id: `theme-${t.id}`, kind: "tools", theme: t.id, projects: projects.map((x) => x.id),
+            source: { title: "Projets par technologie", url: "index.html#projets" },
+            text: `Liste de référence pour ${t.label}.\nProjets de ce thème (${projects.length}) : ${projects.map(line).join(" ; ")}.`
+        };
+    });
+}
+
 /**
  * Un passage par outil nommé dans la question (3 au plus) : tous les projets et stages qui l'utilisent.
  * Sans cette liste, le modèle devine à partir de la vue d'ensemble, qui ne donne que 4 outils par projet.
@@ -106,7 +125,7 @@ export function toolPassages(text) {
     if (namedProject(text)) return [];
     const query = ALIASES.reduce((q, [from, to]) => q.replace(from, to), words(text));
     const found = TOOL_NAMES.filter((n) => query.includes(n));
-    return found.filter((n) => !found.some((m) => m.length > n.length && m.includes(n))).slice(0, 3).map((name) => {
+    const lists = found.filter((n) => !found.some((m) => m.length > n.length && m.includes(n))).slice(0, 3).map((name) => {
         const rows = TOOLBOX.map((x) => ({ ...x, used: x.tools.filter((t) => usesTool(t, name)) })).filter((x) => x.used.length);
         const label = rows.flatMap((x) => x.used).find((t) => words(t) === name) || name.trim();
         const line = (x) => `${x.title} — ${x.about} (${x.used.join(", ")})`;
@@ -126,6 +145,7 @@ export function toolPassages(text) {
             ].filter(Boolean).join("\n")
         };
     });
+    return [...lists, ...themePassages(text)];
 }
 
 /**

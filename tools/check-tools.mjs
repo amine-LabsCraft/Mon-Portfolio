@@ -34,6 +34,13 @@ for (const tool of tools) {
         if (listed && !known.includes(words(tool)) && tool !== "Spark") errors.push(`${tool} : ${p.id} cité à tort`);
     }
 }
+/* Thème : la liste suit les preuves des pages Expertise, et un nom de projet ne la déclenche pas. */
+const theme = (q) => toolPassages(q).find((p) => p.theme === "streaming")?.projects || [];
+for (const q of ["Quels projets utilisent Kafka ou le streaming ?", "Which projects are real-time?", "Quels projets traitent des données en temps réel ?"]) {
+    for (const id of ["cryptopulse", "kafka-hdfs", "uber-streaming", "fraud-telecom"]) if (!theme(q).includes(id)) errors.push(`streaming : ${id} manque pour « ${q} »`);
+}
+if (theme("Compare Walmart Streaming Flow et MultiMarket").length) errors.push("streaming : liste déclenchée par un nom de projet");
+
 if (errors.length) {
     console.error(`Outils : ${errors.length} problème(s)\n  ${errors.join("\n  ")}`);
     process.exit(1);
