@@ -5,7 +5,7 @@
  * 3. Sélection sous budget : peu de passages, ciblés, pour rester sous le quota de tokens de Groq.
  */
 import { CHUNKS, DF, AVGDL, ROUTES, CATALOG } from "./knowledge.mjs";
-import { queryTerms } from "./text.mjs";
+import { queryTerms, normalize } from "./text.mjs";
 import { unpackInt8 } from "./embed.mjs";
 
 export { CATALOG, ROUTES };
@@ -72,6 +72,23 @@ export function fuse(...rankings) {
     return [...score].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
 }
 
+/* Nom de chaque projet, entier ou avant « · » (« SunOps · AWS Jenkins Pipeline » → « SunOps »). */
+const words = (text) => ` ${normalize(text).replace(/[^a-z0-9]+/g, " ").trim()} `;
+const NAMES = CHUNKS.filter((c) => c.primary && c.kind === "project")
+    .flatMap((c) => [...new Set([c.source.title, c.source.title.split(" · ")[0]])].map((name) => ({ project: c.project, name: words(name) })));
+const SEVERAL = /\b(projets|projects|compar\w*|autres?|others?|similaires?|similar|ressembl\w*|differen\w*|versus|vs)\b/;
+
+/* Projet visé par la question, seulement si elle en nomme un et un seul. */
+export function namedProject(text) {
+    if (SEVERAL.test(normalize(text))) return null;
+    const query = words(text);
+    const found = NAMES.filter((n) => query.includes(n.name));
+    /* « MediSchool Desktop » contient « MediSchool » : seul le nom le plus long compte. */
+    const kept = found.filter((n) => !found.some((m) => m.project !== n.project && m.name.length > n.name.length && m.name.includes(n.name)));
+    const ids = new Set(kept.map((n) => n.project));
+    return ids.size === 1 ? [...ids][0] : null;
+}
+
 /**
  * @param {object} q
  * @param {string} q.text       question (reformulée si le routeur a répondu) + mots-clés
@@ -82,8 +99,11 @@ export function retrieve({ text, vector, ids = [] }) {
     const picked = [];
     let chars = 0;
     const perSource = {};
+    /* Question sur un seul projet : les passages des autres feraient attribuer leurs chiffres au mauvais projet. */
+    const named = namedProject(text);
     const take = (c) => {
         if (!c || picked.includes(c) || c.always) return false;
+        if (named && c.project && c.project !== named) return false;
         if (picked.length >= MAX_PASSAGES || (chars + c.text.length > MAX_CHARS && picked.length >= 2)) return false;
         /* Les README se répètent : 2 morceaux au plus. Les fiches (projet, stage) sont plus denses : jusqu'à 5. */
         const cap = c.kind === "readme" ? 2 : 5;
