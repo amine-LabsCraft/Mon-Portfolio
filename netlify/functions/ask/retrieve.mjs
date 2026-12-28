@@ -103,18 +103,50 @@ const THEME_WORDS = [
     { id: "streaming", label: "le streaming et le temps réel", asked: / (streaming|temps reel|real time|realtime) /, tools: /kafka|websocket|event hubs/i }
 ];
 
-function themePassages(text) {
-    /* « Walmart Streaming Flow » est un nom de projet, pas une question sur le streaming. */
-    const query = NAMES.reduce((q, n) => q.replaceAll(n.name, " "), words(text));
+function themePassages(text, tools) {
+    /* « Walmart Streaming Flow » est un nom de projet et « Structured Streaming » un outil : pas une question sur le streaming. */
+    const query = [...NAMES.map((n) => n.name), ...tools].reduce((q, name) => q.replaceAll(name, "  "), words(text));
     return THEME_WORDS.filter((t) => t.asked.test(query) && THEMES[t.id]?.length).map((t) => {
         const projects = THEMES[t.id].map((id) => TOOLBOX.find((x) => x.id === id)).filter(Boolean);
-        const line = (x) => { const used = x.tools.filter((tool) => t.tools.test(tool)); return `${x.title} — ${x.about}${used.length ? ` (${used.join(", ")})` : ""}`; };
+        const rows = projects.map((x) => ({ ...x, used: x.tools.filter((tool) => t.tools.test(tool)) }));
+        const line = (x) => `${x.title} — ${x.about}${x.used.length ? ` (${x.used.join(", ")})` : ""}`;
         return {
-            id: `theme-${t.id}`, kind: "tools", theme: t.id, projects: projects.map((x) => x.id),
+            id: `theme-${t.id}`, kind: "tools", theme: t.id, label: t.label, rows, projects: projects.map((x) => x.id),
             source: { title: "Projets par technologie", url: "index.html#projets" },
-            text: `Liste de référence pour ${t.label}.\nProjets de ce thème (${projects.length}) : ${projects.map(line).join(" ; ")}.`
+            text: `Liste exacte et complète pour ${t.label}.\nProjets de ce thème (${projects.length}) : ${rows.map(line).join(" ; ")}.`
         };
     });
+}
+
+/* Plusieurs listes : une seule, déjà combinée. « X et Y » donne les projets qui ont les deux, « X ou Y » leur réunion.
+   À charge pour lui de le faire, le modèle se trompait ou écrivait son raisonnement dans la réponse. */
+function mergeLists(lists, text) {
+    if (lists.length < 2) return lists;
+    const rows = new Map();
+    for (const list of lists) for (const x of list.rows) {
+        const row = rows.get(x.id) || rows.set(x.id, { ...x, used: [], lists: [] }).get(x.id);
+        row.used = [...new Set([...row.used, ...x.used])];
+        row.lists.push(list.label);
+    }
+    const query = words(text), all = [...rows.values()];
+    const both = / (et|and|avec|with) /.test(query) && !/ (ou|or) /.test(query);
+    const kept = both ? all.filter((x) => x.lists.length === lists.length) : all;
+    const projects = kept.filter((x) => !x.stage), stages = kept.filter((x) => x.stage);
+    if (projects.length > 8) return lists;
+    const labels = lists.map((l) => l.label), others = all.filter((x) => !x.stage && !kept.includes(x));
+    const line = (x) => `- ${x.title} — ${x.about} (${x.used.join(", ")})${both ? "" : `, répond à : ${x.lists.join(" et ")}`}`;
+    const what = both ? `à la fois ${labels.join(" et ")}` : labels.join(" ou ");
+    return [{
+        id: lists.map((l) => l.id).join(both ? "+" : "|"), kind: "tools", theme: lists.find((l) => l.theme)?.theme, projects: projects.map((x) => x.id),
+        source: lists[0].source,
+        text: [
+            `Liste exacte et complète pour ${what}.`,
+            projects.length ? `Projets (${projects.length}, à citer tous) :` : `Aucun projet du portfolio n'utilise ${what}.`,
+            ...projects.map(line),
+            stages.length ? `Stages en entreprise, à présenter à part des projets :\n${stages.map(line).join("\n")}` : "",
+            others.length ? `Hors liste : ${others.length} autres projets n'en utilisent qu'une partie${others.length <= 8 ? ` (${others.map((x) => `${x.title} : ${x.lists.join(", ")}`).join(" ; ")})` : ""}.` : ""
+        ].filter(Boolean).join("\n")
+    }];
 }
 
 /**
@@ -136,7 +168,7 @@ export function toolPassages(text) {
             ? `\n${groups.map((g) => { const names = projects.filter((x) => x.group === g).map((x) => x.title); return `- ${g} (${names.length}) : ${names.join(", ")}`; }).join("\n")}`
             : ` ${projects.map(line).join(" ; ")}`;
         return {
-            id: `outil-${name.trim().replace(/ /g, "-")}`, kind: "tools", tool: name.trim(), projects: projects.map((x) => x.id),
+            id: `outil-${name.trim().replace(/ /g, "-")}`, kind: "tools", tool: name.trim(), label, rows, projects: projects.map((x) => x.id),
             source: { title: "Projets par technologie", url: "index.html#projets" },
             text: [
                 `Liste exacte et complète pour ${label} (et seulement pour ${label}, pas pour les autres thèmes de la question).`,
@@ -145,7 +177,7 @@ export function toolPassages(text) {
             ].filter(Boolean).join("\n")
         };
     });
-    return [...lists, ...themePassages(text)];
+    return mergeLists([...lists, ...themePassages(text, found)], text);
 }
 
 /**

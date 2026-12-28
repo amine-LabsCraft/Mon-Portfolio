@@ -40,3 +40,10 @@ export function queryTerms(question) {
     for (const t of terms) for (const s of SYNONYMS[t] || []) expanded.add(stem(s));
     return [...expanded];
 }
+
+/**
+ * Vrai si le texte commence par le raisonnement du modèle (« The visitor asks… I need to… ») au lieu de la réponse.
+ * Le modèle NVIDIA de secours le fait parfois, même avec le raisonnement désactivé.
+ */
+export const startsWithReasoning = (text) =>
+    /^\W*(?:(?:okay|ok|alright|so|now|first|hmm)\b[,.]?\s+)?(?:the (?:visitor|user)\b|(?:i|we) (?:need|must|should|have) to\b|(?:i|we) (?:must|should)\b|let me\b|let's\b|le visiteur\b|l['’]utilisateur (?:demande|veut|pose)\b|(?:je dois|nous devons|il faut que je)\b)/i.test(text);

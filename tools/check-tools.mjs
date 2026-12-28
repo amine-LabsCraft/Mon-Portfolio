@@ -10,6 +10,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { toolPassages, words } from "../netlify/functions/ask/retrieve.mjs";
+import { startsWithReasoning } from "../netlify/functions/ask/text.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sandbox = { window: {} };
@@ -40,6 +41,20 @@ for (const q of ["Quels projets utilisent Kafka ou le streaming ?", "Which proje
     for (const id of ["cryptopulse", "kafka-hdfs", "uber-streaming", "fraud-telecom"]) if (!theme(q).includes(id)) errors.push(`streaming : ${id} manque pour « ${q} »`);
 }
 if (theme("Compare Walmart Streaming Flow et MultiMarket").length) errors.push("streaming : liste déclenchée par un nom de projet");
+
+/* « X et Y » : les projets qui ont les deux ; « X ou Y » : ceux qui ont au moins l'un des deux. */
+const has = (p, tool) => toolPassages(`Quels projets utilisent ${tool} ?`)[0].projects.includes(p.id);
+for (const [x, y] of [["Spark", "dbt"], ["Python", "Docker"], ["Kafka", "MongoDB"], ["Power BI", "MongoDB"], ["Airflow", "PostgreSQL"]]) {
+    for (const [word, test] of [["et", (p) => has(p, x) && has(p, y)], ["ou", (p) => has(p, x) || has(p, y)]]) {
+        const lists = toolPassages(`Quels projets utilisent ${x} ${word} ${y} ?`), want = projects.filter(test).map((p) => p.id).sort().join();
+        if (want.split(",").length > 8) continue;
+        if (lists.length !== 1 || [...lists[0].projects].sort().join() !== want) errors.push(`${x} ${word} ${y} : liste fausse`);
+    }
+}
+
+/* Le raisonnement du modèle est reconnu, une vraie réponse ne l'est pas. */
+for (const t of ["The visitor asks about projects that use Kafka or streaming.", "I need to use the exact lists", "Okay, the user wants", "Le visiteur demande quels projets"]) if (!startsWithReasoning(t)) errors.push(`raisonnement non reconnu : ${t}`);
+for (const t of ["The projects that use Docker are:", "Four projects use Kafka.", "- **TelecomGuard** : Kafka", "Les projets qui utilisent Docker sont :", "He designed a platform", "I can only help with questions about Amine", "Je ne sais pas"]) if (startsWithReasoning(t)) errors.push(`réponse prise pour un raisonnement : ${t}`);
 
 if (errors.length) {
     console.error(`Outils : ${errors.length} problème(s)\n  ${errors.join("\n  ")}`);
