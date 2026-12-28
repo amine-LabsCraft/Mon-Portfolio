@@ -202,8 +202,8 @@ window.PORTFOLIO_DOMAINS = [
             },
             {
                 title: { fr: "Tests et CI/CD", en: "Testing and CI/CD" },
-                text: { fr: "pytest, GitHub Actions avec un vrai Kafka, Jenkins avec un Data Canary qui bloque une mise en production si les données ont bougé, et, en entreprise, GitLab CI/CD pour promouvoir ou annuler une version de modèle.", en: "pytest, GitHub Actions with a real Kafka, Jenkins with a Data Canary that blocks a release if the data moved, and, at work, GitLab CI/CD to promote or roll back a model version." },
-                proof: ["aws-jenkins-pipeline", "fraud-telecom", "lotguard"]
+                text: { fr: "pytest, 220 tests automatisés sur StageENSA, GitHub Actions avec un vrai Kafka, Jenkins avec un Data Canary qui bloque une mise en production si les données ont bougé, et, en entreprise, GitLab CI/CD pour promouvoir ou annuler une version de modèle.", en: "pytest, 220 automated tests on StageENSA, GitHub Actions with a real Kafka, Jenkins with a Data Canary that blocks a release if the data moved, and, at work, GitLab CI/CD to promote or roll back a model version." },
+                proof: ["aws-jenkins-pipeline", "stageensa", "fraud-telecom", "lotguard"]
             },
             {
                 title: { fr: "Conteneurs et déploiement", en: "Containers and deployment" },
