@@ -373,6 +373,78 @@ DOC("lotguard", {
     }
 });
 
+DOC("multimarket", {
+    context: {
+        fr: "Un mini-projet du module Data Warehouse et Big Data Warehouse à l'ENSA Khouribga. L'enseigne MultiMarket vend sur un site web, une application mobile et en boutique, et chaque canal produit un fichier JSON par commande. Il faut les réunir dans MongoDB et suivre les ventes. Toutes les données sont fictives.",
+        en: "A mini-project for the Data Warehouse and Big Data Warehouse module at ENSA Khouribga. The MultiMarket brand sells on a website, a mobile app and in a shop, and each channel produces one JSON file per order. They have to be brought together in MongoDB to follow sales. All data is fictitious."
+    },
+    pains: {
+        fr: ["Un fichier corrompu, lu trop tôt ou lu deux fois fausse le chiffre d'affaires.", "Si la base tombe entre deux passages, aucune commande ne doit disparaître.", "Les commandes n'ont pas toutes les mêmes champs : le web et le mobile livrent, la boutique non."],
+        en: ["A file that is corrupt, read too early or read twice distorts revenue.", "If the database goes down between two runs, no order may disappear.", "Orders do not all have the same fields: web and mobile deliver, the shop does not."]
+    },
+    solution: { fr: "Un collecteur Python surveille les trois dossiers, contrôle chaque commande et l'insère une seule fois dans MongoDB. Les agrégations calculent ensuite les quatre indicateurs, repris dans Power BI et dans un tableau de bord HTML.", en: "A Python collector watches the three folders, checks each order and inserts it only once into MongoDB. Aggregations then compute the four indicators, shown in Power BI and in an HTML dashboard." },
+    result: { fr: "Sur 1 500 commandes simulées, 1 364 sont payées pour 1 655 505,60 MAD. Le recalcul à partir des fichiers archivés donne les mêmes chiffres.", en: "Out of 1,500 simulated orders, 1,364 are paid for MAD 1,655,505.60. Recomputing from the archived files gives the same figures." },
+    steps: [
+        { title: { fr: "Simuler les canaux", en: "Simulate the channels" }, text: { fr: "Chaque programme écrit d'abord un fichier .part, puis le renomme en .json une fois fermé. Le lot de 2025 est reproductible : chaque commande est tirée à partir de son identifiant.", en: "Each program first writes a .part file, then renames it to .json once closed. The 2025 batch is reproducible: each order is drawn from its own identifier." }, tech: ["Python", "JSON"] },
+        { title: { fr: "Valider et insérer", en: "Validate and insert" }, text: { fr: "Canal, identifiants, statut, date, quantités, prix et livraison sont contrôlés. Les dates passent en BSON, à l'heure du Maroc si le fuseau manque, et les prix en Decimal128.", en: "Channel, identifiers, status, date, quantities, prices and delivery are checked. Dates become BSON, in Moroccan time when the time zone is missing, and prices become Decimal128." }, tech: ["Python", "PyMongo"] },
+        { title: { fr: "Archiver, rejeter ou réessayer", en: "Archive, reject or retry" }, text: { fr: "Une commande insérée ou un doublon identique est archivé. Un fichier invalide ou un identifiant en conflit part en rejet avec son motif. En cas de panne, le fichier reste en place pour le passage suivant.", en: "An inserted order or an identical duplicate is archived. An invalid file or a conflicting identifier is rejected with its reason. During an outage, the file stays in place for the next run." }, tech: ["Python", "MongoDB"] },
+        { title: { fr: "Agréger", en: "Aggregate" }, text: { fr: "Quatre vues MongoDB se recalculent à chaque lecture. Pour les exports, un seul $facet calcule les quatre rapports et les deux tables de faits sur le même état des données.", en: "Four MongoDB views are recomputed on every read. For exports, a single $facet computes the four reports and the two fact tables on the same state of the data." }, tech: ["MongoDB"] },
+        { title: { fr: "Présenter", en: "Report" }, text: { fr: "Power BI lit deux tables de faits reliées aux canaux, aux mois et aux produits, avec des mesures DAX. Le tableau de bord HTML contient ses données et s'ouvre dans un navigateur.", en: "Power BI reads two fact tables linked to channels, months and products, with DAX measures. The HTML dashboard carries its own data and opens in a browser." }, tech: ["Power BI", "DAX", "HTML", "JavaScript"] }
+    ],
+    map: {
+        zones: [
+            { id: "src", title: { fr: "Canaux de vente", en: "Sales channels" }, stack: ["JSON"], nodes: [
+                { id: "web", name: "Site web", tech: "Python", note: { fr: "avec livraison", en: "with delivery" } },
+                { id: "mobile", name: "Application mobile", tech: "Python", note: { fr: "avec livraison", en: "with delivery" } },
+                { id: "shop", name: "Boutique physique", tech: "Python", note: { fr: "sans livraison", en: "no delivery" } }
+            ] },
+            { id: "col", title: { fr: "Collecte", en: "Collection" }, nodes: [
+                { id: "collector", name: "Collecteur", tech: "Python", stack: ["PyMongo"], note: { fr: "toutes les 2 s", en: "every 2 s" } },
+                { id: "archive", name: "Archive des commandes", tech: "JSON", note: { fr: "1 500 fichiers", en: "1,500 files" } },
+                { id: "rejects", name: "Fichiers rejetés", tech: "JSON", note: { fr: "avec le motif", en: "with the reason" } }
+            ] },
+            { id: "db", title: { fr: "Entrepôt", en: "Warehouse" }, nodes: [
+                { id: "orders", name: "Collection commandes", tech: "MongoDB", note: { fr: "order_id unique", en: "unique order_id" } },
+                { id: "views", name: "Quatre vues", tech: "MongoDB", note: { fr: "recalculées à la lecture", en: "recomputed on read" } },
+                { id: "export", name: "Exports", tech: "Python", note: { fr: "un seul $facet", en: "a single $facet" } }
+            ] },
+            { id: "out", title: { fr: "Restitution", en: "Reporting" }, nodes: [
+                { id: "pbi", name: "Rapport Power BI", tech: "Power BI", stack: ["DAX"], note: { fr: "2 faits, 3 dimensions", en: "2 facts, 3 dimensions" } },
+                { id: "html", name: "Tableau de bord HTML", tech: "HTML", stack: ["JavaScript"], note: { fr: "sans connexion", en: "offline" } },
+                { id: "check", name: "Recalcul de contrôle", tech: "Python", note: { fr: "verifier.py", en: "verifier.py" } }
+            ] }
+        ],
+        links: [
+            { from: "web", to: "collector", label: { fr: "commandes", en: "orders" }, kind: "data" },
+            { from: "mobile", to: "collector", label: { fr: "commandes", en: "orders" }, kind: "data" },
+            { from: "shop", to: "collector", label: { fr: "commandes", en: "orders" }, kind: "data" },
+            { from: "collector", to: "orders", label: { fr: "insertion unique", en: "single insertion" }, kind: "data" },
+            { from: "collector", to: "archive", label: { fr: "traité", en: "processed" }, kind: "control" },
+            { from: "collector", to: "rejects", label: { fr: "invalide ou conflit", en: "invalid or conflict" }, kind: "control" },
+            { from: "orders", to: "views", label: { fr: "agrégations", en: "aggregations" }, kind: "data" },
+            { from: "orders", to: "export", label: { fr: "faits et rapports", en: "facts and reports" }, kind: "data" },
+            { from: "export", to: "pbi", label: { fr: "modele.json", en: "modele.json" }, kind: "data" },
+            { from: "export", to: "html", label: { fr: "données intégrées", en: "embedded data" }, kind: "data" },
+            { from: "archive", to: "check", label: { fr: "recalcul", en: "recomputation" }, kind: "monitor" },
+            { from: "views", to: "check", label: { fr: "comparaison", en: "comparison" }, kind: "monitor" }
+        ]
+    },
+    decisions: [
+        { choice: { fr: "L'unicité garantie par MongoDB", en: "Uniqueness guaranteed by MongoDB" }, why: { fr: "Si le collecteur s'arrête après l'insertion mais avant l'archivage, il retrouve le même fichier au redémarrage. L'index unique empêche de compter la vente deux fois.", en: "If the collector stops after the insertion but before archiving, it finds the same file when it restarts. The unique index prevents the sale from being counted twice." } },
+        { choice: { fr: "Écrire en .part, puis renommer", en: "Write as .part, then rename" }, why: { fr: "Le collecteur ne lit que les fichiers .json. Il ne voit donc jamais une commande à moitié écrite.", en: "The collector only reads .json files, so it never sees a half-written order." } },
+        { choice: { fr: "Des prix en Decimal128", en: "Prices in Decimal128" }, why: { fr: "Les montants restent décimaux de la lecture du JSON jusqu'aux sommes dans MongoDB. Le total se compare au centime près avec les archives.", en: "Amounts stay decimal from reading the JSON to the sums in MongoDB. The total can be compared with the archives to the cent." } },
+        { choice: { fr: "Déplier les produits seulement pour le classement", en: "Unwind products only for the ranking" }, why: { fr: "Une commande de quatre articles reste une seule commande dans le panier moyen. $unwind sert uniquement à compter les unités vendues.", en: "An order with four items is still one order in the average basket. $unwind is only used to count units sold." } }
+    ],
+    results: {
+        fr: ["Le web réalise le plus gros chiffre d'affaires, 615 702,40 MAD. Le mobile annule le plus, 13 %, contre 3 % en boutique. Ces écarts viennent des probabilités du simulateur.", "Les cinq tests réussissent, dont un flux réel où les trois canaux et le collecteur tournent en parallèle.", "Les mesures DAX ont été relevées dans Power BI Desktop, avec et sans filtre, et le total est celui de MongoDB."],
+        en: ["The website brings in the most revenue, MAD 615,702.40. Mobile cancels the most, 13%, against 3% in the shop. These gaps come from the simulator's probabilities.", "All five tests pass, including a real flow where the three channels and the collector run in parallel.", "The DAX measures were read in Power BI Desktop, with and without filters, and the total matches MongoDB."]
+    },
+    next: {
+        fr: ["Le modèle de tableau de bord Atlas Charts est prêt, mais son import dans un compte Atlas reste à tester.", "Power BI et le tableau HTML lisent un instantané : il faut relancer l'export pour voir les nouvelles commandes.", "Un seul collecteur à la fois, sur un serveur MongoDB local."],
+        en: ["The Atlas Charts dashboard template is ready, but importing it into an Atlas account still has to be tested.", "Power BI and the HTML dashboard read a snapshot: the export must be run again to show new orders.", "One collector at a time, on a local MongoDB server."]
+    }
+});
+
 DOC("cryptopulse", {
     context: {
         fr: "Les marchés crypto produisent des milliers de transactions par minute. Pour un tableau de bord, la donnée utile n'est pas chaque trade mais une vue agrégée, propre et alertée.",
@@ -1795,6 +1867,9 @@ window.PORTFOLIO_DOCS_EN_NAMES = {
     "Table analytique": "Analytical table", "Visualisations": "Visualisations", "Rapport": "Report", "App web": "Web app",
     "Dataset IRM": "MRI dataset", "Trainer 2 phases": "Two-phase trainer", "Fichiers": "Files", "Micro": "Microphone",
     "Interface React": "React UI", "Étape 1": "Step 1", "Étape 2": "Step 2", "Agents OpenClaw": "OpenClaw agents",
+    "Site web": "Website", "Application mobile": "Mobile app", "Boutique physique": "Physical shop", "Collecteur": "Collector", "Archive des commandes": "Order archive",
+    "Fichiers rejetés": "Rejected files", "Collection commandes": "Orders collection", "Quatre vues": "Four views", "Rapport Power BI": "Power BI report",
+    "Tableau de bord HTML": "HTML dashboard", "Recalcul de contrôle": "Control recomputation",
     "Boutique": "Shop", "Quiz olfactif": "Scent quiz", "Données": "Data", "Avant / après": "Before / after",
     "Pages web": "Web pages", "9 tables Kaggle": "9 Kaggle tables"
 };

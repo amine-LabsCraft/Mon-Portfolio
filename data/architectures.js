@@ -60,6 +60,18 @@ window.PORTFOLIO_ARCHITECTURES = {
             { title: { fr: "Tests et CI", en: "Tests and CI" }, items: ["pytest", "Ruff", "uv", "GitHub Actions"], detail: { fr: "66 tests rapides, une recette figée de 26 cas et les mêmes contrôles à chaque envoi.", en: "66 quick tests, a frozen acceptance suite of 26 cases and the same checks on every push." } }
         ]
     },
+    "multimarket": {
+        stages: [
+            { title: { fr: "Canaux de vente", en: "Sales channels" }, items: ["Python", "JSON"], detail: { fr: "Trois simulateurs, web, mobile et boutique, déposent un fichier par commande.", en: "Three simulators, web, mobile and shop, drop one file per order." } },
+            { title: { fr: "Collecte", en: "Collection" }, items: ["Python", "PyMongo"], detail: { fr: "Passage toutes les 2 secondes : validation, insertion, puis archive ou rejet motivé.", en: "Runs every 2 seconds: validation, insertion, then archive or rejection with a reason." } },
+            { title: { fr: "Entrepôt", en: "Warehouse" }, items: ["MongoDB"], detail: { fr: "Collection commandes avec un index unique sur order_id et des montants en Decimal128.", en: "Orders collection with a unique index on order_id and amounts in Decimal128." } },
+            { title: { fr: "Agrégations", en: "Aggregations" }, items: ["MongoDB"], detail: { fr: "Quatre vues pour l'analyse, et un seul passage $facet pour préparer tous les exports.", en: "Four views for analysis, and a single $facet pass to prepare every export." } },
+            { title: { fr: "Restitution", en: "Reporting" }, items: ["Power BI", "DAX", "HTML", "JavaScript"], detail: { fr: "Rapport Power BI, tableau de bord HTML hors ligne et quatre CSV.", en: "Power BI report, offline HTML dashboard and four CSV files." } }
+        ],
+        bands: [
+            { title: { fr: "Vérifications", en: "Checks" }, items: ["Python"], detail: { fr: "Cinq tests sur des bases temporaires, dont une panne simulée, et un recalcul complet à partir des archives.", en: "Five tests on temporary databases, including a simulated outage, and a full recomputation from the archives." } }
+        ]
+    },
     "cryptopulse": {
         stages: [
             { title: { fr: "Source", en: "Source" }, items: ["Binance", "WebSocket"], detail: { fr: "Flux public de transactions de marché, limité à une liste de symboles autorisés.", en: "Public market trade stream, limited to an allow-list of symbols." } },

@@ -270,6 +270,58 @@ window.PORTFOLIO_PROJECTS = [
         ]
     },
     {
+        id: "multimarket",
+        group: "data",
+        featured: true,
+        title: "MultiMarket",
+        source: "github",
+        repo: "MultiSource_NoSQL",
+        categories: ["data"],
+        isNew: true,
+        updated: "2026-12-28",
+        kind: { fr: "Entrepôt NoSQL multicanal", en: "Multichannel NoSQL warehouse" },
+        tagline: {
+            fr: "Le site web, l'application mobile et la boutique déposent leurs commandes en JSON : un collecteur Python les valide, MongoDB les stocke et quatre agrégations alimentent Power BI.",
+            en: "The website, the mobile app and the shop drop their orders as JSON: a Python collector validates them, MongoDB stores them and four aggregations feed Power BI."
+        },
+        problem: {
+            fr: "Trois canaux de vente produisent des commandes en continu, avec des formats qui diffèrent : une livraison pour le web et le mobile, aucune pour la boutique. Un fichier corrompu, un doublon ou une panne de la base ne doit ni fausser le chiffre d'affaires ni faire perdre une vente.",
+            en: "Three sales channels produce orders continuously, in formats that differ: a delivery address for web and mobile, none for the shop. A corrupt file, a duplicate or a database outage must neither distort revenue nor lose a sale."
+        },
+        built: {
+            fr: [
+                "Trois simulateurs Python, un par canal, qui déposent une commande toutes les 2 à 5 secondes, ou un lot reproductible de 1 500 commandes pour l'année 2025.",
+                "Un collecteur qui passe toutes les 2 secondes, vérifie chaque commande, convertit les dates en BSON et les prix en Decimal128, puis archive le fichier.",
+                "Un index unique sur order_id : un doublon identique est archivé, un identifiant réutilisé avec un autre contenu part en rejet avec son motif.",
+                "Quatre vues MongoDB : chiffre d'affaires par mois et par canal, 10 produits les plus vendus, taux d'annulation et panier moyen.",
+                "Un rapport Power BI sur un modèle en étoile de deux faits et trois dimensions, et un tableau de bord HTML qui s'ouvre sans connexion.",
+                "Cinq tests sur des bases temporaires et un script qui recalcule tous les indicateurs à partir des fichiers archivés."
+            ],
+            en: [
+                "Three Python simulators, one per channel, that drop an order every 2 to 5 seconds, or a reproducible batch of 1,500 orders for the year 2025.",
+                "A collector that runs every 2 seconds, checks each order, converts dates to BSON and prices to Decimal128, then archives the file.",
+                "A unique index on order_id: an identical duplicate is archived, an identifier reused with different content is rejected along with the reason.",
+                "Four MongoDB views: revenue by month and channel, top 10 products, cancellation rate and average basket.",
+                "A Power BI report on a star schema with two facts and three dimensions, and an HTML dashboard that opens offline.",
+                "Five tests on temporary databases and a script that recomputes every indicator from the archived files."
+            ]
+        },
+        metrics: [
+            { value: { fr: "1 500", en: "1,500" }, label: { fr: "commandes simulées", en: "simulated orders" } },
+            { value: "3", label: { fr: "canaux de vente", en: "sales channels" } },
+            { value: "4", label: { fr: "agrégations MongoDB", en: "MongoDB aggregations" } }
+        ],
+        stack: ["Python", "MongoDB", "PyMongo", "JSON", "Power BI", "DAX", "HTML", "JavaScript"],
+        images: [
+            { file: "01-power-bi.webp", caption: { fr: "Rapport Power BI : chiffre d'affaires, annulations, panier moyen et 10 produits les plus vendus", en: "Power BI report: revenue, cancellations, average basket and top 10 products" } },
+            { file: "02-tableau-html.webp", caption: { fr: "Le même suivi dans un tableau de bord HTML, filtrable et utilisable sans connexion", en: "The same figures in an HTML dashboard with filters, usable offline" } },
+            { file: "03-architecture.webp", caption: { fr: "Du fichier de commande au tableau de bord", en: "From the order file to the dashboard" } },
+            { file: "04-collecte.webp", caption: { fr: "Archiver, rejeter ou réessayer : le sort de chaque fichier JSON", en: "Archive, reject or retry: what happens to each JSON file" } },
+            { file: "05-agregations.webp", caption: { fr: "Une commande de 554 MAD, lue par les quatre vues MongoDB", en: "A 554 MAD order, read by the four MongoDB views" } },
+            { file: "06-modele-power-bi.webp", caption: { fr: "Modèle Power BI : deux tables de faits, trois dimensions et cinq relations", en: "Power BI model: two fact tables, three dimensions and five relationships" } }
+        ]
+    },
+    {
         id: "cryptopulse",
         group: "data",
         featured: true,
@@ -1146,7 +1198,7 @@ window.PORTFOLIO_PROJECTS = [
         repo: "Gestion_Stage_JEE_",
         categories: ["apps", "ai"],
         isNew: true,
-        updated: "2026-12-23",
+        updated: "2026-12-28",
         kind: { fr: "Application web Java (JEE)", en: "Java web application (JEE)" },
         tagline: {
             fr: "Une plateforme web qui suit chaque stage et PFE de l'ENSA Khouribga, de l'offre au procès-verbal de soutenance, avec un assistant qui répond à partir du règlement.",

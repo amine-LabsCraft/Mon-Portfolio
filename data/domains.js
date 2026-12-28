@@ -39,8 +39,8 @@ window.PORTFOLIO_DOMAINS = [
             },
             {
                 title: { fr: "Modélisation et qualité", en: "Modelling and quality" },
-                text: { fr: "Architecture Medallion, schémas en étoile et tests dbt : 151 tests sur le projet Walmart Streaming Flow, et un contrat YAML qui charge ou bloque un lot avec LotGuard.", en: "Medallion architecture, star schemas and dbt tests: 151 tests on Walmart Streaming Flow, and a YAML contract that loads or blocks a batch with LotGuard." },
-                proof: ["walmart-streaming-flow", "lotguard", "spotify-pipeline"]
+                text: { fr: "Architecture Medallion, schémas en étoile et tests dbt : 151 tests sur le projet Walmart Streaming Flow, un contrat YAML qui charge ou bloque un lot avec LotGuard, et des commandes contrôlées une par une avant MongoDB avec MultiMarket.", en: "Medallion architecture, star schemas and dbt tests: 151 tests on Walmart Streaming Flow, a YAML contract that loads or blocks a batch with LotGuard, and orders checked one by one before MongoDB with MultiMarket." },
+                proof: ["walmart-streaming-flow", "lotguard", "multimarket", "spotify-pipeline"]
             },
             {
                 title: { fr: "Orchestration", en: "Orchestration" },
@@ -51,7 +51,7 @@ window.PORTFOLIO_DOMAINS = [
         skills: [
             "Python", "SQL", "T-SQL", "YAML", "JSON Schema", "Spark", "PySpark", "Spark SQL", "Kafka", "Kafka protocol", "ZooKeeper", "Hadoop HDFS", "YARN",
             "Airflow", "Airflow 3", "Celery", "Redis", "dbt", "Delta Lake", "Parquet", "Databricks", "Auto Loader", "Delta Live Tables",
-            "Azure Data Factory", "Data Flow", "Metadata-driven", "SSIS", "SSAS", "SQL Server", "ADO.NET", "Azure Event Hubs", "PostgreSQL", "MySQL", "MongoDB", "SQLite", "Azure SQL",
+            "Azure Data Factory", "Data Flow", "Metadata-driven", "SSIS", "SSAS", "SQL Server", "ADO.NET", "Azure Event Hubs", "PostgreSQL", "MySQL", "MongoDB", "PyMongo", "SQLite", "Azure SQL",
             "NoSQL", "asyncio", "aiosqlite", "Snowflake", "Data import", "WebSocket", "REST", "requests", "Jinja2", "Pydantic", "Star schema", "Data warehouse", "Database design",
             "Normalization", "ETL / ELT", "Dimensional modeling", "Data modeling", "Data architecture", "Lakehouse", "PolyBase",
             "Window functions", "Joins", "Aggregations", "Data lifecycle"
@@ -177,12 +177,12 @@ window.PORTFOLIO_DOMAINS = [
             },
             {
                 title: { fr: "Tableaux de bord", en: "Dashboards" },
-                text: { fr: "Power BI branché sur une base temps réel ou piloté par un agent, et des schémas en étoile Gold pensés pour le rapport.", en: "Power BI connected to a real-time database or driven by an agent, and Gold star schemas designed for reporting." },
-                proof: ["cryptopulse", "powerbi-mcp", "walmart-streaming-flow"]
+                text: { fr: "Power BI branché sur une base temps réel ou piloté par un agent, un rapport multicanal avec mesures DAX pour MultiMarket, et des schémas en étoile Gold pensés pour le rapport.", en: "Power BI connected to a real-time database or driven by an agent, a multichannel report with DAX measures for MultiMarket, and Gold star schemas designed for reporting." },
+                proof: ["multimarket", "cryptopulse", "powerbi-mcp", "walmart-streaming-flow"]
             }
         ],
         skills: [
-            "SQL", "T-SQL", "MDX", "SSAS", "Serverless SQL", "Power BI", "pandas", "Matplotlib", "Seaborn", "Data viz", "Folium", "Chart.js", "SheetJS",
+            "SQL", "T-SQL", "MDX", "SSAS", "Serverless SQL", "Power BI", "DAX", "pandas", "Matplotlib", "Seaborn", "Data viz", "Folium", "Chart.js", "SheetJS",
             "Data analytics", "Jupyter", "Star schema", "Data modeling", "Dimensional modeling", "Window functions", "Joins", "Aggregations",
             "Streamlit", "MATLAB", "Python"
         ]

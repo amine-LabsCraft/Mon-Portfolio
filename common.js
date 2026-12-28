@@ -79,7 +79,7 @@
         "postgresql": "postgresql", "psycopg2": "postgresql", "airflow": "airflow-icon", "airflow 3": "airflow-icon",
         "databricks": "databricks", "dbt": "dbt-icon", "power bi": "microsoft-power-bi", "kafka": "kafka-icon",
         "kafka protocol": "kafka-icon", "fastapi": "fastapi-icon", "python": "python", "asyncio": "python",
-        "mysql": "mysql-icon", "mongodb": "mongodb-icon", "pytorch": "pytorch-icon", "resnet50": "pytorch-icon",
+        "mysql": "mysql-icon", "mongodb": "mongodb-icon", "pymongo": "mongodb-icon", "pytorch": "pytorch-icon", "resnet50": "pytorch-icon",
         "graphsage": "pytorch-icon", "grad-cam": "pytorch-icon", "hadoop": "hadoop", "hadoop hdfs": "hadoop", "yarn": "hadoop",
         "spark": "apache-spark", "pyspark": "apache-spark", "azure": AZURE, "azure event hubs": AZURE,
         "azure synapse": AZURE, "serverless sql": AZURE, "dedicated sql pool": AZURE, "adls gen2": AZURE,
