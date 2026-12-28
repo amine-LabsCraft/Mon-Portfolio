@@ -1,7 +1,8 @@
 /*
  * Prépare le déploiement en une commande :
  * 1. reconstruit la base de connaissances de l'assistant (netlify/functions/ask/knowledge.mjs) ;
- * 2. vérifie la qualité de la recherche (tools/eval-rag.mjs, hors ligne) et les schémas (tools/check-diagrams.mjs) ;
+ * 2. vérifie la qualité de la recherche (tools/eval-rag.mjs, hors ligne) et les schémas (tools/check-diagrams.mjs)
+ *    et la liste des projets par technologie (tools/check-tools.mjs) ;
  * 3. recrée dist/ avec uniquement les fichiers publiés par le site.
  *
  * Utilisation : node tools/build.mjs
@@ -18,6 +19,7 @@ const DIST = path.join(ROOT, "dist");
 execFileSync(process.execPath, [path.join(ROOT, "tools/build-knowledge.mjs")], { stdio: "inherit" });
 execFileSync(process.execPath, [path.join(ROOT, "tools/eval-rag.mjs")], { stdio: "inherit" });
 execFileSync(process.execPath, [path.join(ROOT, "tools/check-diagrams.mjs")], { stdio: "inherit" });
+execFileSync(process.execPath, [path.join(ROOT, "tools/check-tools.mjs")], { stdio: "inherit" });
 
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(path.join(DIST, "images"), { recursive: true });

@@ -248,12 +248,30 @@ fs.writeFileSync(CACHE_FILE, JSON.stringify({ model: `${EMBED_MODEL}/${EMBED_DIM
 const routes = Object.fromEntries(chunks.filter((c) => c.route).map((c) => [c.route, c.id]));
 const catalog = chunks.filter((c) => c.route).map((c) => `${c.route} — ${c.label}`).join("\n");
 
+/* Outils de chaque projet et de chaque stage : stack de la fiche, schéma et carte des échanges.
+   Les pistes d'amélioration (docs.next) n'y sont pas : un outil prévu n'est pas un outil utilisé. */
+function toolsOf(item, architecture, map) {
+    const stages = [...(architecture?.stages || []), ...(architecture?.bands || [])];
+    const all = [
+        ...item.stack,
+        ...stages.flatMap((s) => [...(s.items || []), ...(s.branches || []).flatMap((b) => b.items || [])]),
+        ...(map ? [...(map.stack || []), ...map.zones.flatMap((z) => [...(z.stack || []), ...z.nodes.flatMap((n) => [n.tech, ...(n.stack || [])])])] : [])
+    ].filter(Boolean);
+    const seen = new Set();
+    return all.filter((t) => !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
+}
+const toolbox = [
+    ...projects.map((p) => ({ id: p.id, title: p.title, group: GROUPS[p.group], about: fr(p.kind), tools: toolsOf(p, architectures[p.id], docs[p.id]?.map) })),
+    ...internships.map((x) => ({ id: x.id, stage: true, title: x.org, about: fr(x.title), tools: toolsOf(x) }))
+];
+
 const out = `/* Généré par tools/build-knowledge.mjs — ne pas modifier à la main. */
 export const CHUNKS = ${JSON.stringify(chunks)};
 export const DF = ${JSON.stringify(df)};
 export const AVGDL = ${totalLength / chunks.length};
 export const ROUTES = ${JSON.stringify(routes)};
 export const CATALOG = ${JSON.stringify(catalog)};
+export const TOOLBOX = ${JSON.stringify(toolbox)};
 `;
 fs.writeFileSync(path.join(ROOT, "netlify/functions/ask/knowledge.mjs"), out);
 console.log(`${chunks.length} passages, ${Object.keys(df).length} termes, ${Object.keys(kept).length} vecteurs, ${Object.keys(routes).length} fiches routables, ${(out.length / 1024).toFixed(0)} Ko`);

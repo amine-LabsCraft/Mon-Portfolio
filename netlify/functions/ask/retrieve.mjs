@@ -4,7 +4,7 @@
  * 2. BM25 (mots-clés) et similarité cosinus (embeddings Cohere), fusionnés par Reciprocal Rank Fusion.
  * 3. Sélection sous budget : peu de passages, ciblés, pour rester sous le quota de tokens de Groq.
  */
-import { CHUNKS, DF, AVGDL, ROUTES, CATALOG } from "./knowledge.mjs";
+import { CHUNKS, DF, AVGDL, ROUTES, CATALOG, TOOLBOX } from "./knowledge.mjs";
 import { queryTerms, normalize } from "./text.mjs";
 import { unpackInt8 } from "./embed.mjs";
 
@@ -73,7 +73,7 @@ export function fuse(...rankings) {
 }
 
 /* Nom de chaque projet, entier ou avant « · » (« SunOps · AWS Jenkins Pipeline » → « SunOps »). */
-const words = (text) => ` ${normalize(text).replace(/[^a-z0-9]+/g, " ").trim()} `;
+export const words = (text) => ` ${normalize(text).replace(/[^a-z0-9]+/g, " ").trim()} `;
 const NAMES = CHUNKS.filter((c) => c.primary && c.kind === "project")
     .flatMap((c) => [...new Set([c.source.title, c.source.title.split(" · ")[0]])].map((name) => ({ project: c.project, name: words(name) })));
 const SEVERAL = /\b(projets|projects|compar\w*|autres?|others?|similaires?|similar|ressembl\w*|differen\w*|versus|vs)\b/;
@@ -87,6 +87,45 @@ export function namedProject(text) {
     const kept = found.filter((n) => !found.some((m) => m.project !== n.project && m.name.length > n.name.length && m.name.includes(n.name)));
     const ids = new Set(kept.map((n) => n.project));
     return ids.size === 1 ? [...ids][0] : null;
+}
+
+/* ---------- Liste exacte « outil → projets » ---------- */
+
+/* Écritures courantes ramenées au nom utilisé dans les fiches. */
+const ALIASES = [[/\bpowerbi\b/g, "power bi"], [/\bpostgres\b/g, "postgresql"], [/\bk8s\b/g, "kubernetes"], [/\bsklearn\b/g, "scikit learn"], [/\bnodejs\b/g, "node js"], [/\bnextjs\b/g, "next js"], [/\bhdfs\b/g, "hadoop hdfs"], [/\bhadoop hadoop\b/g, "hadoop"], [/\bevent hubs?\b/g, "azure event hubs"], [/\bazure azure\b/g, "azure"], [/\bsynapse\b/g, "azure synapse"], [/\bazure azure\b/g, "azure"]];
+/* Mots trop courants pour désigner un outil dans une question. */
+const AMBIGUOUS = new Set([" google ", " sas ", " aggregate ", " flat file "]);
+const TOOL_NAMES = [...new Set(TOOLBOX.flatMap((x) => x.tools.map(words)))].filter((n) => !AMBIGUOUS.has(n) && n.trim().length > 1);
+const usesTool = (tool, name) => words(tool).includes(name) || (name === " spark " && words(tool) === " pyspark ");
+
+/**
+ * Un passage par outil nommé dans la question (3 au plus) : tous les projets et stages qui l'utilisent.
+ * Sans cette liste, le modèle devine à partir de la vue d'ensemble, qui ne donne que 4 outils par projet.
+ */
+export function toolPassages(text) {
+    if (namedProject(text)) return [];
+    const query = ALIASES.reduce((q, [from, to]) => q.replace(from, to), words(text));
+    const found = TOOL_NAMES.filter((n) => query.includes(n));
+    return found.filter((n) => !found.some((m) => m.length > n.length && m.includes(n))).slice(0, 3).map((name) => {
+        const rows = TOOLBOX.map((x) => ({ ...x, used: x.tools.filter((t) => usesTool(t, name)) })).filter((x) => x.used.length);
+        const label = rows.flatMap((x) => x.used).find((t) => words(t) === name) || name.trim();
+        const line = (x) => `${x.title} — ${x.about} (${x.used.join(", ")})`;
+        const projects = rows.filter((x) => !x.stage), stages = rows.filter((x) => x.stage);
+        /* Longue liste : déjà groupée par domaine, pour que le modèle n'ait qu'à la recopier. */
+        const groups = projects.length > 8 ? [...new Set(projects.map((x) => x.group))] : [];
+        const list = groups.length
+            ? `\n${groups.map((g) => { const names = projects.filter((x) => x.group === g).map((x) => x.title); return `- ${g} (${names.length}) : ${names.join(", ")}`; }).join("\n")}`
+            : ` ${projects.map(line).join(" ; ")}`;
+        return {
+            id: `outil-${name.trim().replace(/ /g, "-")}`, kind: "tools", tool: name.trim(), projects: projects.map((x) => x.id),
+            source: { title: "Projets par technologie", url: "index.html#projets" },
+            text: [
+                `Liste exacte et complète pour ${label} (et seulement pour ${label}, pas pour les autres thèmes de la question).`,
+                projects.length ? `Projets qui utilisent ${label} (${projects.length}) :${list}.` : `Aucun projet du portfolio n'utilise ${label}.`,
+                stages.length ? `Stages où ${label} est utilisé : ${stages.map(line).join(" ; ")}.` : ""
+            ].filter(Boolean).join("\n")
+        };
+    });
 }
 
 /**
