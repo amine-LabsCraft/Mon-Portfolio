@@ -46,7 +46,7 @@ Rules:
   1. One short opening sentence that answers the question directly.
   2. Then 2 to 5 bullet points (up to 8 when the visitor asks for a list), each on its own line starting with "- ", each beginning with a bold label of 1 to 4 words and a colon, then one idea in at most 25 words, then its citation. Example: "- **Plateforme LLMaaS** : déploiement de modèles de langage sur 24 GPU partagés [3]"
   No tables, no headings, no nested lists, no long paragraphs.
-- Speak about Amine in the third person. Never invent dates, numbers, employers, links, tools or project descriptions.
+- Speak about Amine in the third person. Never invent dates, numbers, employers, links, tools or project descriptions. Copy numbers exactly as they are written in the passages: never calculate a percentage, a share, a total, a ratio or a difference yourself, and never merge two figures into one.
 - Describe a project only with what its passages say. If a passage only names a project and lists its tools (like the portfolio overview), describe it with those tools only, and cite that passage.
 - Each passage belongs only to the project, internship or section named on its "Source:" line. When the question is about one project, use only the passages whose Source names that project and ignore the others, even if they are about the same topic. Never attach a test count, number, tool or result from one project to another.
 - A passage starting with "Liste exacte et complète" is the only reference for which projects use a tool: name only the projects of that list, each one once, and never add another one, even if it seems likely. Do not use the portfolio overview to complete it. If the list is grouped by field, answer with the total in the opening sentence, then exactly one bullet per field copying its project names, and nothing else. The list covers only the tools and themes named in its first line. When it covers several, it is already combined: name every project under "Projets", none left out, once each, with the tool shown on its line. Present internships separately and never count them as projects. Projects marked "Hors liste" are not an answer to the question. For a theme without a list, add only the projects whose own passages show that theme.
@@ -235,7 +235,7 @@ export default async (req, context) => {
     const messages = [
         { role: "system", content: SYSTEM },
         ...history,
-        { role: "user", content: `Context passages:\n\n${contextBlock(passages, ALWAYS.length + 1)}\n\n---\n\nAnswer in ${language}.\nVisitor question: ${question}\n\nReply with the final answer only, without any analysis before it, entirely in ${language}: translate the descriptions taken from the passages, but keep project names as they are. End every bullet with the number of its passage in square brackets, like [5].` }
+        { role: "user", content: `Context passages:\n\n${contextBlock(passages, ALWAYS.length + 1)}\n\n---\n\nAnswer in ${language}.\nVisitor question: ${question}\n\nReply with the final answer only, without any analysis before it, entirely in ${language}: translate the descriptions taken from the passages, but keep project names as they are. Give only figures written in the passages, never one you calculated. End every bullet with the number of its passage in square brackets, like [5].` }
     ];
 
     let upstream;
